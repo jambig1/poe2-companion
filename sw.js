@@ -1,9 +1,9 @@
-const cacheName = 'dagger-shadow-1';
-const files = ['./index.html','./style.css','./app.js','./tree.js','./campaign.js','./build.json','./manifest.webmanifest', ...[
-  'tree.json','shadow.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','background-shadow.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
+const cacheName = 'dagger-shadow-2';
+const files = ['./index.html','./style.css','./app.js','./tree.js','./build-art.js','./campaign.js','./build.json','./manifest.webmanifest', ...[
+  'tree.json','build-art.webp','shadow.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','background-shadow.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
 ].map(file => './assets/' + file)];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

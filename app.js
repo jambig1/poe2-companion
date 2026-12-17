@@ -1,5 +1,6 @@
 import {acts,rotations} from './campaign.js';
 import {createTree} from './tree.js';
+import {artRows,buildArt} from './build-art.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,8 +40,15 @@ const nextGlobal = () => route.find(p=>!complete(p));
 const sceneRoute = () => route.filter(p=>isAsc(p.key)===asc);
 const sceneNext = () => sceneRoute().find(p=>!complete(p));
 const allocationName = p => data?.nodes[p.key].name || p.export.id;
-const checkbox = (id,title,desc='') => `<label class="task ${state.done[id]?'done':''}"><input type="checkbox" data-key="${escape(id)}" ${state.done[id]?'checked':''}><span>${escape(title)}${desc?`<small>${escape(desc)}</small>`:''}</span></label>`;
+const checkbox = (id,title,desc='',icon='') => `<label class="task ${state.done[id]?'done':''}"><input type="checkbox" data-key="${escape(id)}" ${state.done[id]?'checked':''}>${icon}<span>${escape(title)}${desc?`<small>${escape(desc)}</small>`:''}</span></label>`;
+function art(key, variant='') {
+  const match=buildArt[key];
+  if (!match) return '';
+  const [column,row]=match;
+  return `<span class="build-art ${variant}" aria-hidden="true" style="--art-x:${column/7*100}%;--art-y:${row/(artRows-1)*100}%;--art-rows:${artRows*100}%"></span>`;
+}
 function gemName(id) {
+  if (buildArt[id]) return buildArt[id][2];
   return id.split('/').at(-1).replace(/^(SkillGem|SupportGem)(Ascendancy)?/,'')
     .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2')
     .replace(/Martial Tempo/g,'Rapid Attacks').replace(/Arcane Tempo/g,'Rapid Casting')
@@ -118,8 +126,8 @@ function renderGems() {
   const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
   const range=gems[0]?.level_interval;
   view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
-    <div class="grid">${gems.map(g=>`<article class="panel"><h3>${escape(gemName(g.id))}</h3>${checkbox('gem'+g.id,'Skill ready')}
-    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support')).join('')}
+    <div class="grid">${gems.map(g=>`<article class="panel"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3></div>${checkbox('gem'+g.id,'Skill ready')}
+    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support',art(s.id,'support-art'))).join('')}
     ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
 }
 function renderGear() {
@@ -129,8 +137,9 @@ function renderGear() {
   view.innerHTML=`<div class="panel"><div class="heading"><h2>Equipment</h2><span class="muted">Level ${state.level}</span></div>
     <p class="muted">${tip}</p><div class="grid">${gear.map(g=>{
       const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
-      return `<article class="panel"><small>${escape(gearName(g.inventory_id))} · Levels ${Math.max(1,g.level_interval[0])}–${g.level_interval[1]}</small>
-      <h3>${escape(title||gearName(g.inventory_id))}</h3>
+      const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
+      return `<article class="panel"><div class="art-heading">${art(base,'gear-art')}<div><small>${escape(gearName(g.inventory_id))} · Levels ${Math.max(1,g.level_interval[0])}–${g.level_interval[1]}</small>
+      <h3>${escape(title||gearName(g.inventory_id))}</h3></div></div>
       ${notes.join('').trim()?`<details><summary>Stat priorities and crafting notes</summary><pre>${escape(notes.join('\n').trim())}</pre></details>`:''}
       ${checkbox('gear'+g.inventory_id+g.level_interval[0]+':'+g.slot_x+':'+g.slot_y,'Gear checked')}</article>`;
     }).join('')||'<p>No gear recommendations in the export for this level.</p>'}</div></div>`;

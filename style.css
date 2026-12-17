@@ -47,3 +47,7 @@ canvas:active{cursor:grabbing}
 footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83rem;padding:12px 0}
 @media(max-width:600px){.masthead{align-items:start;flex-direction:column;background-size:auto,min(72%,350px) auto;background-position:center,right top}.level-control{padding:6px}.task small{font-size:.78rem}nav button{font-size:.89rem;padding-inline:9px}}
 @media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}nav button{min-width:0}}
+.art-heading{display:flex;align-items:center;gap:12px;min-height:54px;margin-bottom:5px}
+.build-art,.task .build-art{display:block;flex:0 0 auto;width:52px;height:52px;border-radius:5px;background-image:url(assets/build-art.webp);background-size:800% var(--art-rows);background-position:var(--art-x) var(--art-y);background-repeat:no-repeat}
+.build-art.support-art{width:36px;height:36px}
+.build-art.gear-art{width:64px;height:64px;background-color:#151315;box-shadow:inset 0 0 0 1px var(--line)}

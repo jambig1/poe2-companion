@@ -15,3 +15,5 @@ On iPhone and iPad, open the HTTPS site in Safari and use **Share → Add to Hom
 - The campaign checklist draws on [Waypost](https://waypost.gg/poe-2/campaign) and [PoE2 Forge](https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/). The combat section summarises [ZiggyD’s guide](https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide).
 
 Path of Exile, its artwork and the passive tree assets belong to Grinding Gear Games. This is an unofficial companion.
+
+Gem and equipment artwork comes from the game icon images indexed by [PoE2DB](https://poe2db.tw/). The equipment cards show the base item art when the export describes a specific crafted example of that base.
