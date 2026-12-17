@@ -1,0 +1,254 @@
+import {acts,rotations} from './campaign.js';
+import {createTree} from './tree.js';
+
+const $ = selector => document.querySelector(selector);
+const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plain = value => String(value||'').replace(/<[^>]*>/g,'').replace(/[{}]/g,'').replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g,(_,key,label)=>label||key);
+const storageKey = 'dagger-v2';
+const tabs = ['Tree','Campaign','Gems','Gear','Combat','Progress'];
+const view = $('#view');
+const level = $('#level');
+
+let prefs = {};
+let storageOK = true;
+try { prefs = JSON.parse(localStorage.getItem(storageKey)||'{}') || {}; }
+catch {storageOK = false;}
+const migratedTabs = ['Tree','Gems','Gear','Combat'];
+const state = {
+  level: Math.min(100,Math.max(1,Number(prefs.level)||1)),
+  tab: tabs.includes(prefs.tab) ? prefs.tab : migratedTabs[prefs.tab] || 'Tree',
+  done: prefs.done && typeof prefs.done==='object' ? prefs.done : {},
+  act: Math.min(5,Math.max(0,Number(prefs.act)||0))
+};
+let build, data, route, steps, tree, selected, asc = false, sequenceOpen = false;
+const save = () => {
+  try { localStorage.setItem(storageKey,JSON.stringify(state)); storageOK = true; }
+  catch {storageOK=false;}
+  $('#status').textContent = storageOK ? '' : 'Browser storage is unavailable. Progress may be lost when you close this page.';
+};
+const getJSON = async url => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Could not load '+url);
+  return response.json();
+};
+const atLevel = ({level_interval:[first,last]}) => first<=state.level && last>=state.level;
+const markKey = step => 'p'+step;
+const complete = ({step}) => Boolean(state.done[markKey(step)]);
+const isAsc = key => Boolean(data?.nodes[key]?.asc || (!data && key?.startsWith('Ascendancy')));
+const nextGlobal = () => route.find(p=>!complete(p));
+const sceneRoute = () => route.filter(p=>isAsc(p.key)===asc);
+const sceneNext = () => sceneRoute().find(p=>!complete(p));
+const allocationName = p => data?.nodes[p.key].name || p.export.id;
+const checkbox = (id,title,desc='') => `<label class="task ${state.done[id]?'done':''}"><input type="checkbox" data-key="${escape(id)}" ${state.done[id]?'checked':''}><span>${escape(title)}${desc?`<small>${escape(desc)}</small>`:''}</span></label>`;
+function gemName(id) {
+  return id.split('/').at(-1).replace(/^(SkillGem|SupportGem)(Ascendancy)?/,'')
+    .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2')
+    .replace(/Martial Tempo/g,'Rapid Attacks').replace(/Arcane Tempo/g,'Rapid Casting')
+    .replace(/Concentrated Effect/g,'Concentrated Area').replace(/Magnified Effect/g,'Magnified Area')
+    .replace(/Lightning Infusion/g,'Lightning Attunement').replace(/Primal Armament/g,'Elemental Armament')
+    .replace(/Ingenuity/g,'Cooldown Recovery').replace(/ One$/,' I').replace(/ Two$/,' II').replace(/ Three$/,' III');
+}
+const gearSlots = {Weapon:'Main hand',Offhand:'Off hand',BodyArmour:'Body armour',Helm:'Helmet',Gloves:'Gloves',Belt:'Belt',Boots:'Boots',Amulet:'Amulet',Ring:'Ring',Flask:'Flask',Trinket:'Charm'};
+const gearName = id => {
+  const name=id.replace(/\d+$/,'');
+  const number=id.match(/\d+$/)?.[0];
+  return ['Ring','Weapon','Offhand'].includes(name) && number ? (gearSlots[name]||name)+' '+number : gearSlots[name]||name;
+};
+
+function syncTree(snap=false, animate=true) {
+  const next=sceneNext();
+  const allNext=nextGlobal();
+  const sceneSteps=sceneRoute();
+  const count=sceneSteps.filter(complete).length;
+  $('#tree-top').innerHTML=`<div class="heading"><div><p class="eyebrow">${asc?'Assassin Ascendancy':'Shadow passive tree'}</p><h2>${next?escape(allocationName(next)):'Route complete'}</h2></div><div class="controls">${next?'<button class="primary" data-action="mark-next">Mark allocated</button>':''}<button data-action="next-world">Next in build</button></div></div>
+  <p class="muted">${next?`Step ${next.step} of ${route.length} · `:''}${count}/${sceneSteps.length} ${asc?'Ascendancy':'passive'} points allocated${allNext&&next!==allNext?` · Next in export order is step ${allNext.step}`:''}</p>`;
+  for (const button of view.querySelectorAll('[data-scene]')) button.setAttribute('aria-pressed',String((button.dataset.scene==='asc')===asc));
+  $('#sequence-list').innerHTML=sceneSteps.map(p=>`<div class="row"><div class="grow">${checkbox(markKey(p.step),p.step+'. '+allocationName(p))}</div><button data-node="${p.key}" aria-label="Show step ${p.step} on the tree">Show</button></div>`).join('');
+  showDetails();
+  tree.update({scene:asc,allocated:new Set(route.filter(complete).map(p=>p.key)),next:next?.key,selected,animate},snap);
+}
+function showDetails() {
+  const node=data.nodes[selected];
+  const allocation=steps.get(selected);
+  const panel=$('#tree-details');
+  if (!node) {
+    panel.innerHTML='<p class="muted">Tap a node or choose a step from the allocation list to read its bonuses.</p>';
+    return;
+  }
+  const bonuses=node.stats.map(s=>`<li>${escape(plain(s))}</li>`).join('');
+  const note=allocation ? plain(allocation.export.additional_text).split(/\n\s*\n/).slice(1).join('\n').trim() : '';
+  panel.innerHTML=`<div class="heading"><h3>${escape(node.name)}</h3>${allocation?`<small>Step ${allocation.step} · ${complete(allocation)?'Allocated':'Recommended'}</small>`:''}</div>
+    ${bonuses?`<ul>${bonuses}</ul>`:'<p class="muted">No passive bonuses listed for this node.</p>'}
+    ${node.variants?.length?`<details><summary>Game data variants</summary><ol>${node.variants.map(stats=>`<li>${stats.map(stat=>escape(plain(stat))).join('<br>')}</li>`).join('')}</ol></details>`:''}
+    ${note?`<pre>${escape(note)}</pre>`:''}${allocation?checkbox(markKey(allocation.step),'Allocated in game'):''}`;
+}
+function renderTree() {
+  if (!data) {
+    view.innerHTML='<div class="panel"><h2>Allocation order</h2><p>The official tree data could not be loaded. Reload to retry the interactive map.</p>'+route.map(p=>checkbox(markKey(p.step),p.step+'. '+allocationName(p))).join('')+'</div>';
+    return;
+  }
+  const next=nextGlobal();
+  if (next) asc=isAsc(next.key);
+  selected=sceneNext()?.key;
+  view.innerHTML=`<div class="panel"><div id="tree-top"></div>
+    <div class="row tree-actions"><div class="controls"><button data-scene="passive">Passive tree</button><button data-scene="asc">Ascendancy</button></div>
+    <div class="controls"><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="overview">Overview</button><button data-action="focus">Focus next</button></div></div>
+    <div class="legend"><span class="gold">Recommended</span><span class="done">Allocated</span><span class="next-dot">Next point</span><small>Drag to pan · Pinch to zoom</small></div>
+    <div class="viewport"><canvas id="tree" tabindex="0" aria-label="Passive skill tree. Pan with arrow keys and zoom with plus or minus. The allocation list provides keyboard access to recommended nodes."></canvas></div>
+    <div id="tree-details" class="tree-details" aria-live="polite"></div>
+    <details id="sequence" ${sequenceOpen?'open':''}><summary>Allocation steps</summary><div id="sequence-list"></div></details>
+    <small>Game geometry, artwork and bonuses from GGG’s 1.0.0 preview export.</small></div>`;
+  $('#sequence').ontoggle=e=>{sequenceOpen=e.target.open;};
+  tree=createTree($('#tree'),data,key=>{
+    selected=key;showDetails();
+    tree.update({scene:asc,allocated:new Set(route.filter(complete).map(p=>p.key)),next:sceneNext()?.key,selected});
+  });
+  syncTree(true,false);
+}
+const actKey = (act,i) => `campaign-${act+1}-${i+1}`;
+const actDone = (act,tasks) => tasks.filter((_,i)=>state.done[actKey(act,i)]).length;
+function renderCampaign() {
+  const [name,tasks]=acts[state.act];
+  view.innerHTML=`<div class="panel"><div class="controls" aria-label="Select act">${acts.map(([,tasks],i)=>`<button data-act="${i}" aria-pressed="${state.act===i}">Act ${i+1} · ${actDone(i,tasks)}/${tasks.length}</button>`).join('')}</div></div>
+    <div class="panel"><div class="heading"><h2>Act ${state.act+1} · ${name}</h2><span class="muted">${actDone(state.act,tasks)}/${tasks.length} complete</span></div>
+    ${tasks.map(([task,location],i)=>checkbox(actKey(state.act,i),task,location)).join('')}
+    <p><a href="https://waypost.gg/poe-2/campaign">Campaign reference</a> · <a href="https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/">Permanent rewards</a></p></div>`;
+}
+function renderGems() {
+  const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
+  const range=gems[0]?.level_interval;
+  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
+    <div class="grid">${gems.map(g=>`<article class="panel"><h3>${escape(gemName(g.id))}</h3>${checkbox('gem'+g.id,'Skill ready')}
+    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support')).join('')}
+    ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
+}
+function renderGear() {
+  const gear=build.inventory_slots.filter(atLevel);
+  const tip=state.level<10?'Prioritise a stronger base. Use Transmutation and Augmentation on a promising dagger as currency allows.'
+    :'Look for physical damage prefixes before committing currency. Consider a Regal on a strong magic dagger, quality for a good physical base and an Iron Rune for a weapon you expect to keep.';
+  view.innerHTML=`<div class="panel"><div class="heading"><h2>Equipment</h2><span class="muted">Level ${state.level}</span></div>
+    <p class="muted">${tip}</p><div class="grid">${gear.map(g=>{
+      const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
+      return `<article class="panel"><small>${escape(gearName(g.inventory_id))} · Levels ${Math.max(1,g.level_interval[0])}–${g.level_interval[1]}</small>
+      <h3>${escape(title||gearName(g.inventory_id))}</h3>
+      ${notes.join('').trim()?`<details><summary>Stat priorities and crafting notes</summary><pre>${escape(notes.join('\n').trim())}</pre></details>`:''}
+      ${checkbox('gear'+g.inventory_id+g.level_interval[0]+':'+g.slot_x+':'+g.slot_y,'Gear checked')}</article>`;
+    }).join('')||'<p>No gear recommendations in the export for this level.</p>'}</div></div>`;
+}
+function renderCombat() {
+  const suggested=state.level>=52?'late':state.level>=23?'middle':'early';
+  view.innerHTML=`<div class="panel"><h2>Combat rotations</h2><p class="muted">Choose the rotation that matches the skills you have unlocked.</p>
+    ${Object.entries(rotations).map(([key,r])=>`<details ${key===suggested?'open':''}><summary>${r.title}</summary>
+      <div class="grid">${[['Clear packs',r.clear],['Bosses and tough rares',r.boss]].map(([title,actions])=>`<div><h3>${title}</h3><ol>${actions.map(action=>`<li>${escape(action)}</li>`).join('')}</ol></div>`).join('')}</div></details>`).join('')}
+    <details><summary>Build overview from ZiggyD</summary><pre>${escape(plain(build.description))}</pre></details></div>`;
+}
+function renderProgress() {
+  const passive=route.filter(p=>!isAsc(p.key)), ascendancy=route.filter(p=>isAsc(p.key));
+  const taskCount=acts.reduce((sum,[,tasks],i)=>sum+actDone(i,tasks),0);
+  const taskTotal=acts.reduce((sum,[,tasks])=>sum+tasks.length,0);
+  const metrics=[['Campaign',taskCount,taskTotal],['Passive tree',passive.filter(complete).length,passive.length],['Ascendancy',ascendancy.filter(complete).length,ascendancy.length]];
+  view.innerHTML=`<div class="panel"><h2>Character progress</h2><div class="grid">${metrics.map(([title,count,total])=>`<div><h3>${title}</h3><p>${count}/${total}</p><progress aria-label="${title}" value="${count}" max="${total||1}"></progress></div>`).join('')}</div>
+    <p class="muted">Progress is stored on this device. On iPhone and iPad, open the site in Safari and choose Share → Add to Home Screen.</p>
+    <button data-action="reset">Reset saved progress</button></div>`;
+}
+function render() {
+  tree?.destroy();tree=null;
+  for (const button of $('#nav').querySelectorAll('button')) {
+    if (button.dataset.tab===state.tab) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  }
+  ({Tree:renderTree,Campaign:renderCampaign,Gems:renderGems,Gear:renderGear,Combat:renderCombat,Progress:renderProgress}[state.tab])();
+}
+function allocate(id,value) {
+  if (value) state.done[id]=true;
+  else delete state.done[id];
+  save();
+  if (!tree) {
+    if (state.tab==='Campaign') renderCampaign();
+    return;
+  }
+  const marked=sceneNext();
+  const next=nextGlobal();
+  if (next && value) asc=isAsc(next.key);
+  selected=(asc===isAsc(next?.key)?next:marked)?.key || selected;
+  syncTree(true);
+}
+function switchScene(value) {
+  asc=value;selected=sceneNext()?.key;syncTree(true);
+}
+view.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if (!b) return;
+  const {act,scene,node,action}=b.dataset;
+  if (act!==undefined) {state.act=Number(act);save();renderCampaign();return;}
+  if (scene) {switchScene(scene==='asc');return;}
+  if (node) {selected=node;syncTree();tree.focus(node);$('#tree-details').scrollIntoView({block:'nearest'});return;}
+  if (action==='reset' && confirm('Reset every saved checkbox and return to character level 1?')) {
+    state.done={};state.act=0;setLevel(1);return;
+  }
+  if (!tree) return;
+  if (action==='mark-next' && sceneNext()) allocate(markKey(sceneNext().step),true);
+  if (action==='next-world' && nextGlobal()) switchScene(isAsc(nextGlobal().key));
+  if (action==='overview') tree.overview();
+  if (action==='focus' && sceneNext()) tree.focus(sceneNext().key);
+  if (action==='zoom-in') tree.zoom(1.3);
+  if (action==='zoom-out') tree.zoom(1/1.3);
+});
+view.addEventListener('change',e=>{
+  if (!e.target.matches('[data-key]')) return;
+  const {key}=e.target.dataset;
+  if (/^p\d+$/.test(key)) {
+    allocate(key,e.target.checked);return;
+  }
+  if (e.target.checked) state.done[key]=true;
+  else delete state.done[key];
+  save();
+  if (state.tab==='Campaign') {
+    renderCampaign();
+    view.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true});
+  } else e.target.closest('label').classList.toggle('done',e.target.checked);
+});
+function setLevel(value) {
+  state.level=Math.max(1,Math.min(100,value));
+  level.value=state.level;
+  $('#level-down').disabled=state.level===1;
+  $('#level-up').disabled=state.level===100;
+  save();
+  if (['Gems','Gear','Combat','Progress'].includes(state.tab)) render();
+}
+function migrateGear() {
+  for (const g of build.inventory_slots) {
+    const key='gear'+g.inventory_id+g.level_interval[0];
+    if (state.done[key]) state.done[key+':'+g.slot_x+':'+g.slot_y]=true;
+  }
+  for (const key of Object.keys(state.done)) if (key.startsWith('gear')&&!key.includes(':')) delete state.done[key];
+}
+async function boot() {
+  const files=await Promise.allSettled([getJSON('./build.json'),getJSON('./assets/tree.json')]);
+  if (files[0].status!=='fulfilled') throw files[0].reason;
+  build=files[0].value;
+  data=files[1].status==='fulfilled' ? files[1].value : null;
+  const lookup=new Map(data?.order.map(p=>[p.step,p.key]));
+  route=build.passives.map(entry=>{
+    const step=Number(entry.additional_text.match(/Allocation Step #(\d+)/)?.[1]);
+    return {step,key:lookup.get(step)||entry.id,export:entry};
+  }).sort((a,b)=>a.step-b.step);
+  steps=new Map(route.map(p=>[p.key,p]));
+  migrateGear();
+  for (let i=1;i<=100;i++) level.add(new Option(i,i));
+  $('#nav').innerHTML=tabs.map(tab=>`<button data-tab="${tab}">${tab}</button>`).join('');
+  $('#nav').onclick=e=>{
+    const tab=e.target.closest('button')?.dataset.tab;
+    if (tab && tab!==state.tab) {state.tab=tab;save();render();}
+  };
+  level.onchange=e=>setLevel(Number(e.target.value));
+  $('#level-down').onclick=()=>setLevel(state.level-1);
+  $('#level-up').onclick=()=>setLevel(state.level+1);
+  setLevel(state.level);
+  if (!['Gems','Gear','Combat','Progress'].includes(state.tab)) render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline install unavailable',error));
+}
+boot().catch(error=>{
+  view.innerHTML='<div class="panel"><h2>Companion unavailable</h2><p>Reload to retry loading the build export.</p></div>';
+  console.error(error);
+});

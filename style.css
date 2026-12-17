@@ -1,0 +1,49 @@
+:root{color-scheme:dark;--ink:#eee5d6;--muted:#bdb2a3;--gold:#e3bc7a;--green:#91cba9;--line:#4b4034;--surface:#211e1c;background:#141314;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#312522,#141314 48rem)}
+main{max-width:1260px;margin:auto;padding:clamp(12px,3vw,32px);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.12;margin:0;color:#f3dbb2}
+h1{font-size:clamp(2.3rem,6.3vw,5.4rem);letter-spacing:-.045em;text-shadow:0 3px 25px #000}
+h2{font-size:clamp(1.5rem,3vw,2.1rem)}
+h3{font-size:1.28rem}
+p{margin:.45rem 0}
+a{color:var(--gold);text-underline-offset:4px}
+button,select{font:inherit;color:inherit;min-height:44px;padding:8px 13px;border:1px solid #665541;background:#29231e;border-radius:5px;cursor:pointer}
+button:disabled{opacity:.48;cursor:default}
+button[aria-current],button[aria-pressed=true],.primary{background:#503922;border-color:#ba8f57;color:#ffe1a7}
+button:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.masthead{display:flex;justify-content:space-between;align-items:end;gap:14px;min-height:clamp(170px,24vw,320px);padding:clamp(15px,4vw,40px);border:1px solid var(--line);border-top:2px solid #9e7c4f;background:linear-gradient(90deg,#141214 4%,#1c1618db 39%,#13182060),url(assets/shadow.webp) right 25%/min(72%,650px) auto no-repeat,#191619}
+.masthead p{color:#d6c6af}
+.eyebrow{color:var(--gold)!important;text-transform:uppercase;letter-spacing:.12em;font-size:.73rem;font-weight:650}
+.level-control{background:#151316e8;padding:9px;border:1px solid var(--line);border-radius:5px;white-space:nowrap}
+.level-control label{display:block;font-size:.77rem;color:var(--muted);margin-bottom:3px}
+.controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.level-control button{min-width:44px;padding:6px}
+nav{display:flex;gap:4px;margin:14px 0;overflow:auto;scrollbar-width:thin}
+nav button{flex:1;white-space:nowrap;background:#211d20}
+.panel{padding:clamp(13px,2.3vw,24px);border:1px solid var(--line);background:var(--surface);margin:12px 0;border-radius:5px}
+.heading,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.muted,small{color:var(--muted)}
+.done{color:var(--green)}
+.task{display:flex;gap:12px;align-items:center;min-height:49px;padding:7px 0;border-bottom:1px solid #3e342e;cursor:pointer}
+.task span{flex:1}
+.task small{display:block}
+input[type=checkbox]{accent-color:#bd945e;width:22px;height:22px;flex:none;margin:0 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:10px;margin-top:12px}
+.grid .panel{margin:0}
+summary{padding:10px 0;min-height:44px;cursor:pointer}
+details[open]>summary{color:var(--gold)}
+pre{white-space:pre-wrap;font:inherit;margin:.6rem 0;overflow-wrap:anywhere}
+progress{width:100%;height:8px;accent-color:#be965d}
+.viewport{position:relative;margin-top:10px;border:1px solid #544638;background:#111013;overflow:hidden}
+canvas{width:100%;height:clamp(300px,53vh,630px);display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.legend{display:flex;gap:4px 16px;flex-wrap:wrap;margin:.45rem 0;font-size:.82rem}
+.legend span:before{content:"";display:inline-block;background:currentColor;border-radius:50%;width:.65em;height:.65em;margin-right:.4em}
+.gold{color:var(--gold)}.next-dot{color:#fff4bc}
+.tree-details{min-height:110px;margin-top:10px}
+.tree-details ul{padding-left:20px;margin:.4em 0}
+.tree-actions button{margin:4px 0;min-width:44px}
+footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83rem;padding:12px 0}
+@media(max-width:600px){.masthead{align-items:start;flex-direction:column;background-size:auto,min(72%,350px) auto;background-position:center,right top}.level-control{padding:6px}.task small{font-size:.78rem}nav button{font-size:.89rem;padding-inline:9px}}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}nav button{min-width:0}}
