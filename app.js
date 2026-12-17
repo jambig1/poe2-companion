@@ -127,7 +127,7 @@ function renderCampaign() {
 function renderGems() {
   const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
   const range=gems[0]?.level_interval;
-  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Character level ${state.level}${!preview&&range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
+  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Character level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
     <div class="grid">${gems.map(g=>`<article class="panel"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3></div>${checkbox('gem'+g.id,'Skill ready')}
     ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support',art(s.id,'support-art'))).join('')}
     ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
