@@ -127,7 +127,7 @@ function renderCampaign() {
 function renderGems() {
   const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
   const range=gems[0]?.level_interval;
-  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
+  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Character level ${state.level}${!preview&&range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
     <div class="grid">${gems.map(g=>`<article class="panel"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3></div>${checkbox('gem'+g.id,'Skill ready')}
     ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support',art(s.id,'support-art'))).join('')}
     ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
@@ -139,7 +139,37 @@ const equipmentSlots = [
   ['life','Life flask','Flask1:0'],['charm1','Charm 1','Trinket1:2'],['charm2','Charm 2','Trinket1:3'],
   ['charm3','Charm 3','Trinket1:4'],['mana','Mana flask','Flask1:1']
 ];
-let weaponSet=1, selectedGear='main', gearView='targets';
+const gearStages = [
+  {id:'start',label:'1–9',level:1,title:'Act 1 starter gear',priorities:[
+    ['Daggers','Look for Crone Knives. Check the Red Vale weapon piles, then the Clearfell vendor for a second knife.'],
+    ['First upgrades','Spend early currency on a dagger with added or increased physical damage. Look for attack damage on rings and gloves as they become available.']
+  ]},
+  {id:'campaign',label:'10–49',level:10,title:'Campaign upgrades',priorities:[
+    ['Daggers','Move to dual Simple Daggers when you can equip them. Look for added physical damage and increased physical damage on the same weapon. Check town vendors and area drops for bases.'],
+    ['Mana sustain','From Act 2, look for physical attack damage leeched as mana on a ring or gloves. Added physical damage to attacks is also valuable.'],
+    ['Second set','Look for a Clamping Trap with physical damage in ordinary loot or trade. Keep upgrading life and resistances on armour as you progress.']
+  ]},
+  {id:'late',label:'50–64',level:50,title:'Late campaign · includes level 55',priorities:[
+    ['Daggers','Look for a Phantom Kris and Mail Breaker as shown in the export. Compare physical damage per second against your current daggers before replacing them.'],
+    ['Boss set','Look for a Snare Trap for Set II. Its granted Shrapnel Trap can apply Snared and help your melee damage on bosses. Check loot or search trade by base.'],
+    ['Before maps','Get mana leech on a ring or gloves, improve life and resists, and upgrade your flasks. Keep movement speed on boots when replacing them.']
+  ]},
+  {id:'maps',label:'65+ Early maps',level:65,title:'First maps',priorities:[
+    ['Daggers','Use the two Honed Dagger examples as targets. Prioritise physical DPS, then useful melee levels or critical chance. A strong rare base with room for an upgrade can be a good trade purchase.'],
+    ['Jewellery and armour','Look for mana leech on a ring or gloves, then life, resists and useful attributes. The Sleek Jacket and Brigand Mask are example bases.'],
+    ['Flasks','Upgrade to Ultimate Life and Mana Flasks as you find them. Look for useful recovery and charge modifiers.']
+  ]},
+  {id:'endgame',label:'Endgame',level:65,title:'Endgame upgrades',priorities:[
+    ['Main set · Shadow Assault','Keep upgrading physical DPS on both daggers. Look for critical chance and useful melee levels, and add Shade limit or Darkness where the gear supports your setup.'],
+    ['Optional Set II · Sandblast','ZiggyD uses utility swords to extract Impales. Look for Elysium on trade, or use a rare Gothic or Vampiric Sword with leech or life gained on hit. Keep an eye on Strength requirements.'],
+    ['Prospero’s Coins','Allocate Prospero’s Blade to unlock coins from slain unique bosses. Look for Shademaster for Shade limit or Weapon Mastery: Ruin for better map clear. You can also search for those mods on trade.'],
+    ['Mana and defences','ZiggyD aims for over 10% mana leech from gear. Start with rings or gloves and upgrade the Ultimate Mana Flask before stacking more melee gem levels. Keep life and resistances strong for maps.']
+  ]}
+];
+function automaticGearStage(level) {
+  return [...gearStages].slice(0,-1).reverse().find(stage=>stage.level<=level);
+}
+let weaponSet=1, selectedGear='main', gearView='targets', gearStage='auto';
 const ownedSlot = id => ['main','off'].includes(id) ? id+'-'+weaponSet : id;
 const itemArt = base => Object.hasOwn(gearImages,base) ? gearImages[base] : '';
 const generalSources = {
@@ -162,7 +192,12 @@ function gearItem(g) {
   return {title,base,notes:notes.join('\n').trim(),src:itemArt(base),key:gearKey(g),type:g.inventory_id.replace(/\d+$/,'')};
 }
 function renderGear() {
-  const gear=build.inventory_slots.filter(atLevel);
+  const showOwned=gearView==='owned';
+  const currentStage=automaticGearStage(state.level);
+  const preview=!showOwned && gearStage!=='auto';
+  const stage=preview ? gearStages.find(stage=>stage.id===gearStage) : currentStage;
+  const targetLevel=preview ? stage.level : state.level;
+  const gear=build.inventory_slots.filter(({level_interval:[first,last]})=>first<=targetLevel&&last>=targetLevel);
   const bySlot=new Map(gear.map(g=>[
     /^(Flask|Trinket)/.test(g.inventory_id)?g.inventory_id+':'+g.slot_x:g.inventory_id,gearItem(g)
   ]));
@@ -171,9 +206,6 @@ function renderGear() {
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
   const range=gear[0]?.level_interval;
-  const nextLevel=build.inventory_slots.reduce((level,g)=>g.level_interval[0]>state.level?Math.min(level,g.level_interval[0]):level,Infinity);
-  const nextWeapon=build.inventory_slots.find(g=>g.inventory_id==='Weapon1'&&g.level_interval[0]===nextLevel);
-  const showOwned=gearView==='owned';
   const gearForm=`<form id="owned-gear-form" class="gear-form">
     <label>Item name<input name="name" maxlength="100" required placeholder="e.g. Gloom Fang" value="${escape(active.owned?.title||'')}"></label>
     <label>Item base <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" placeholder="e.g. ${escape(active.item?.base||'Iron Ring')}" value="${escape(active.owned?.base||'')}"></label>
@@ -181,8 +213,6 @@ function renderGear() {
     <label>Modifiers or notes <small>(optional)</small><textarea name="notes" rows="3" maxlength="1600" placeholder="e.g. Adds 8–14 Physical Damage">${escape(active.owned?.notes||'')}</textarea></label>
     <div class="controls"><button type="submit" class="primary">Save item</button>${active.owned?'<button type="button" data-action="remove-gear">Remove item</button>':''}</div>
   </form>`;
-  const tip=state.level<10?'Upgrade the dagger base first. Use Transmutation and Augmentation on a promising weapon as currency allows.'
-    :'Look for physical damage prefixes. Consider a Regal on a strong magic dagger, quality on a good physical base and an Iron Rune on a weapon you expect to keep.';
   const slotMarkup=({id,label,item:target,owned})=>{
     const item=showOwned ? owned && {...owned,src:itemArt(owned.base)} : target;
     return `<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}"
@@ -192,9 +222,15 @@ function renderGear() {
     <span>${escape(showOwned&&item&&!item.src?item.title:label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
   };
   view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
-    <div><h2>Equipment</h2><p class="muted">Level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
+    <div><h2>Equipment</h2><p class="muted">Character level ${state.level}${!preview&&range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
     <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
     <div class="controls gear-modes" aria-label="Gear view"><button data-gear-view="targets" aria-pressed="${!showOwned}">Build targets</button><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button></div>
+    ${showOwned?'':`<section class="panel gear-plan" aria-label="Gear progression">
+      <div class="controls" aria-label="Target stage"><button data-gear-stage="auto" aria-pressed="${gearStage==='auto'}">My level</button>${gearStages.map(entry=>`<button data-gear-stage="${entry.id}" aria-pressed="${gearStage===entry.id}">${entry.label}</button>`).join('')}</div>
+      <h3>${stage.title}</h3>${stage.id==='endgame'?'<p class="muted">The slots below show the early-map bases from ZiggyD’s export. Use the upgrades here to take them further.</p>':''}
+      <dl>${stage.priorities.map(([label,tip])=>`<div><dt>${label}</dt><dd>${tip}</dd></div>`).join('')}</dl>
+      ${stage.id==='endgame'?'<p><a href="https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide">ZiggyD’s endgame gear notes</a> · <a href="https://www.youtube.com/watch?v=hwgFRur4V4Q">Sandblast weapon-swap guide</a></p>':''}
+    </section>`}
     <div class="equipment-layout"><div class="equipment-frame" role="group" aria-label="Equipment slots">
       <div class="equipment-body">${slots.slice(0,10).map(slotMarkup).join('')}</div>
       <div class="equipment-belt">${slots.slice(10).map(slotMarkup).join('')}</div>
@@ -207,9 +243,10 @@ function renderGear() {
           ${gearSource(active.item)}
           ${checkbox(active.item.key,'Gear checked')}
           ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
-          :'<h3>No recommendation</h3><p class="muted">ZiggyD’s export leaves this slot empty at the selected level.</p>'}
-      </article><article class="panel"><h3>Upgrade priorities</h3><p>Daggers with strong flat and increased physical damage first. Look for movement speed on boots, added attack damage on rings and gloves, and life and resistances on armour.</p>
-      ${nextWeapon?`<p><strong>Next build bracket</strong> · Level ${nextLevel}, ${escape(gearItem(nextWeapon).base)}.</p>`:''}<p class="muted">${tip}</p></article>
+          :stage.id==='endgame'&&active.id==='main'&&weaponSet===2
+            ?'<h3>Optional Sandblast sword</h3><p>Check trade for Elysium, or look for a rare Gothic or Vampiric Sword with sustain mods. The levelling export leaves this slot empty.</p>'
+            :'<h3>No recommendation</h3><p class="muted">ZiggyD’s export leaves this slot empty for this stage.</p>'}
+      </article>
     </div></div></div>`;
 }
 function renderCombat() {
@@ -257,6 +294,13 @@ view.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if (!b) return;
   const {act,scene,node,action,gearSlot,weaponSet:targetSet,gearView:targetView}=b.dataset;
+  if (b.dataset.gearStage) {
+    gearStage=b.dataset.gearStage;
+    if (weaponSet!==1) {weaponSet=1;selectedGear='main';}
+    renderGear();
+    view.querySelector(`[data-gear-stage="${gearStage}"]`)?.focus({preventScroll:true});
+    return;
+  }
   if (targetView) {
     gearView=targetView;renderGear();
     view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
@@ -317,6 +361,7 @@ view.addEventListener('change',e=>{
   }
 });
 function setLevel(value) {
+  gearStage='auto';
   state.level=Math.max(1,Math.min(100,value));
   level.value=state.level;
   $('#level-down').disabled=state.level===1;
