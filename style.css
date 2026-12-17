@@ -79,3 +79,10 @@ footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83
 .gear-plan dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:10px 0 0}
 .gear-plan dt{color:var(--gold);font-weight:650}
 .gear-plan dd{margin:3px 0 0;color:var(--muted)}
+.gear-next{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gear-next div{flex:1;min-width:min(100%,230px)}
+.gear-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.gear-comparison>section,.gear-why{padding:10px;border:1px solid var(--line);border-radius:5px;background:#191619;overflow-wrap:anywhere}
+.gear-why{grid-column:1/-1}
+.gear-comparison ul{margin:6px 0;padding-left:19px}
+.gear-comparison h3{font-size:1rem}

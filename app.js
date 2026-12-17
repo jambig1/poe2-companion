@@ -191,6 +191,45 @@ function gearItem(g) {
   const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
   return {title,base,notes:notes.join('\n').trim(),src:itemArt(base),key:gearKey(g),type:g.inventory_id.replace(/\d+$/,'')};
 }
+const compareReasons = {
+  Weapon:'Compare physical damage per second first. At similar damage, weigh critical chance, attack speed and useful melee levels.',
+  Offhand:'Compare this weapon on its own. A stronger base with weak modifiers can still be a downgrade.',
+  BodyArmour:'Compare life, resistances and defences. Check that you keep enough Spirit for the skills you use.',
+  Helm:'Look for life and resistances you need, then compare evasion and energy shield.',
+  Gloves:'Compare added attack damage first. Mana leech can solve sustain if your rings do not cover it.',
+  Boots:'Check movement speed before swapping. Then compare life and resistances.',
+  Belt:'Compare life, resistances and the charm or flask benefits you use.',
+  Ring:'Added attack damage helps clearing. Mana leech is especially useful if you run out of mana while attacking.',
+  Amulet:'Check your attribute requirements before swapping, then weigh life, resistances and useful skill levels.',
+  Flask:'Compare recovery and charge modifiers against your current flask.',
+  Trinket:'Choose the protection you need for the area or boss you are fighting.'
+};
+function nextGearCheck(level) {
+  const gear=state.ownedGear;
+  if (!gear['main-1']) return {slot:'main',title:'Start with your main-hand dagger',text:'Add your current dagger to My gear or open its target to see which physical damage stats matter.'};
+  const sustainSlots=['left-ring','right-ring','gloves'];
+  const hasRecordedLeech=[...sustainSlots,'main-1','off-1'].some(slot=>
+    /^\s*(?:leech\s+\d+(?:\.\d+)?%[^\r\n]*\bas mana\b|\d+(?:\.\d+)?%[^\r\n]*\bleeched as mana\b)/im.test(gear[slot]?.notes||'')
+  );
+  if (level>=10&&!hasRecordedLeech) {
+    const slot=sustainSlots.find(id=>gear[id])||sustainSlots[0];
+    return {slot,title:'Check mana leech on a ring or gloves',text:'If mana is running out during fights, check for physical attack damage leeched as mana before spending on a weapon. Your saved modifiers don’t currently show a leech roll.'};
+  }
+  if (!gear['off-1']) return {slot:'off',title:'Check your second dagger',text:'Save your off-hand to compare it with the build target. Compare its physical damage and attack speed before buying a replacement.'};
+  return {slot:'main',title:'Compare your daggers first',text:'Look for a meaningful physical damage per second gain. Keep any useful modifiers you rely on when weighing the upgrade.'};
+}
+function renderGearComparison({label,item,owned},stage,weaponSet) {
+  const utility=!item&&stage.id==='endgame'&&label==='Main hand'&&weaponSet===2;
+  const priority=item?.notes.split(/\r?\n/).filter(line=>/^\s*\d+\.\s+/.test(line)).slice(0,3);
+  const reason=utility ? 'Sandblast extracts Impales. Choose the sword for utility and sustain.' : compareReasons[item?.type];
+  return `<div class="gear-comparison" aria-label="Gear comparison">
+    <section><h3>Your item</h3>${owned?`<p><strong>${escape(owned.title)}</strong>${owned.base&&owned.base!==owned.title?`<br><small>${escape(owned.base)}</small>`:''}</p>${owned.notes?`<pre>${escape(owned.notes)}</pre>`:'<p class="muted">Add modifiers to make the comparison easier.</p>'}`:'<p class="muted">No item saved in this slot.</p>'}
+      <button type="button" data-gear-view="owned">${owned?'Edit my item':'Add my item'}</button></section>
+    <section><h3>What to look for</h3><p><strong>${escape(item?.title||(utility?'Optional Sandblast sword':'No target for this slot'))}</strong></p>
+      ${priority?.length?`<ul>${priority.map(line=>`<li>${escape(line.replace(/^\s*\d+\.\s+/,''))}</li>`).join('')}</ul>`:''}</section>
+    ${reason?`<div class="gear-why"><h3>Why it matters</h3><p>${reason}</p></div>`:''}
+  </div>`;
+}
 function renderGear() {
   const showOwned=gearView==='owned';
   const currentStage=automaticGearStage(state.level);
@@ -206,6 +245,7 @@ function renderGear() {
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
   const range=gear[0]?.level_interval;
+  const nextCheck=nextGearCheck(state.level);
   const gearForm=`<form id="owned-gear-form" class="gear-form">
     <label>Item name<input name="name" maxlength="100" required placeholder="e.g. Gloom Fang" value="${escape(active.owned?.title||'')}"></label>
     <label>Item base <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" placeholder="e.g. ${escape(active.item?.base||'Iron Ring')}" value="${escape(active.owned?.base||'')}"></label>
@@ -225,6 +265,7 @@ function renderGear() {
     <div><h2>Equipment</h2><p class="muted">Character level ${state.level}${!preview&&range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
     <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
     <div class="controls gear-modes" aria-label="Gear view"><button data-gear-view="targets" aria-pressed="${!showOwned}">Build targets</button><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button></div>
+    ${showOwned?'':`<section class="panel gear-next"><div><p class="eyebrow">What to check next</p><h3>${nextCheck.title}</h3><p class="muted">${nextCheck.text}</p></div><button type="button" data-compare-slot="${nextCheck.slot}">Compare this slot</button></section>`}
     ${showOwned?'':`<section class="panel gear-plan" aria-label="Gear progression">
       <div class="controls" aria-label="Target stage"><button data-gear-stage="auto" aria-pressed="${gearStage==='auto'}">My level</button>${gearStages.map(entry=>`<button data-gear-stage="${entry.id}" aria-pressed="${gearStage===entry.id}">${entry.label}</button>`).join('')}</div>
       <h3>${stage.title}</h3>${stage.id==='endgame'?'<p class="muted">The slots below show the early-map bases from ZiggyD’s export. Use the upgrades here to take them further.</p>':''}
@@ -235,11 +276,11 @@ function renderGear() {
       <div class="equipment-body">${slots.slice(0,10).map(slotMarkup).join('')}</div>
       <div class="equipment-belt">${slots.slice(10).map(slotMarkup).join('')}</div>
     </div><div class="equipment-notes">
-      <article class="panel equipped-detail" aria-live="polite" aria-label="Selected equipment">
+      <article class="panel equipped-detail" tabindex="-1" aria-live="polite" aria-label="Selected equipment">
         <p class="eyebrow">${escape(active.label)}</p>
+        ${showOwned?'':renderGearComparison(active,stage,weaponSet)}
         ${showOwned?`${active.owned?`<div class="equipped-title">${itemArt(active.owned.base)?`<img src="${itemArt(active.owned.base)}" alt="">`:''}<h3>${escape(active.owned.title)}</h3></div>`:'<h3>Add your item</h3>'}
           ${gearForm}${active.item?`<p class="muted">Build target · ${escape(active.item.title)}</p>`:''}`:active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
-          ${active.owned?`<p class="muted">Your item · ${escape(active.owned.title)}</p>`:''}
           ${gearSource(active.item)}
           ${checkbox(active.item.key,'Gear checked')}
           ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
@@ -294,6 +335,14 @@ view.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if (!b) return;
   const {act,scene,node,action,gearSlot,weaponSet:targetSet,gearView:targetView}=b.dataset;
+  if (b.dataset.compareSlot) {
+    gearView='targets';gearStage='auto';weaponSet=1;selectedGear=b.dataset.compareSlot;
+    renderGear();
+    const detail=view.querySelector('.equipped-detail');
+    detail.focus({preventScroll:true});
+    detail.scrollIntoView({block:'nearest'});
+    return;
+  }
   if (b.dataset.gearStage) {
     gearStage=b.dataset.gearStage;
     if (weaponSet!==1) {weaponSet=1;selectedGear='main';}
@@ -303,7 +352,9 @@ view.addEventListener('click',e=>{
   }
   if (targetView) {
     gearView=targetView;renderGear();
-    view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
+    if (b.closest('.gear-comparison')) {
+      view.querySelector('#owned-gear-form input[name="name"]')?.focus();
+    } else view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
     return;
   }
   if (action==='remove-gear' && confirm('Remove the saved item from this slot?')) {
