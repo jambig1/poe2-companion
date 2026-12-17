@@ -1,0 +1,2635 @@
+{
+  "name": "ZIGGYD's Dagger Assassin Shadow Beginner - Leveling",
+  "author": "ZiggyD",
+  "link": "https://maxroll.gg/poe2/planner/5b9x6007",
+  "description": "<s>{Dagger Assassin Shadow leveling is a great choice for brand new players wanting a fast-paced and effective leveling build for Path of Exile 2's 1.0 launch!\r\n- Use Shroud and Dagger attacks like Viper Strike and Blade of Night to rapidly dash around the battlefield and Ambush enemies.\r\n- Securing a kill with an Ambush attack resets Shroud's cooldown, allowing you to immediately enter Stealth again. \r\n- When gearing a Dagger Shadow, focus on damage on Daggers, Traps, Rings and Gloves to maximize Ambush attack damage.\r\n- Supplement your damage with Impales from Shrapnel Traps.\r\n- Place Traps while in stealth, and trigger them with a dagger attack.\r\n- Understand how Impales work to min-max your damage output, or follow the skill rotations to take advantage of the mechanic in a simple and effective way.}",
+  "ascendancy": "Shadow1",
+  "passives": [
+    {
+      "id": "attack_speed25",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #1}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack_speed27",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #2}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack_damage1",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #3}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack_damage3",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #4}}\r\n<s>{- }<i>{<s>{Next node: Reduced Enemy Detection Range}}"
+    },
+    {
+      "id": "AscendancyShadow1Small8",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #5}}\r\n<s>{- }<i>{<s>{Next node: Into the Shadows (<rgb(136, 136, 255)>{Into the Shadows})}}"
+    },
+    {
+      "id": "AscendancyShadow1Notable7",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #6}}\r\n<s>{- }<i>{<s>{Next node: Critical Hits against Unique Targets}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(136, 136, 255)>{Into the Shadows} is recommended}"
+    },
+    {
+      "id": "AscendancyShadow1Small1",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #7}}\r\n<s>{- }<i>{<s>{Next node: Reaper's Touch}}"
+    },
+    {
+      "id": "AscendancyShadow1Notable1",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #8}}\r\n<s>{- }<i>{<s>{Next node: Movement Speed while Stealthed}}"
+    },
+    {
+      "id": "AscendancyShadow1Small9",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #9}}\r\n<s>{- }<i>{<s>{Next node: Dark Fortune}}"
+    },
+    {
+      "id": "AscendancyShadow1Notable8",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #10}}\r\n<s>{- }<i>{<s>{Next node: Flow Like Water}}"
+    },
+    {
+      "id": "shadow_monk_notable1",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #11}}\r\n<s>{- }<i>{<s>{Next node: Shock Chance}}"
+    },
+    {
+      "id": "lightning42",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #12}}\r\n<s>{- }<i>{<s>{Next node: Essence of the Storm}}"
+    },
+    {
+      "id": "lightning41",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #13}}\r\n<s>{- }<i>{<s>{Next node: Damage against Unique Targets}}"
+    },
+    {
+      "id": "AscendancyShadow1Small6_",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #14}}\r\n<s>{- }<i>{<s>{Next node: Prospero's Blade}}"
+    },
+    {
+      "id": "AscendancyShadow1Notable5",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #15}}\r\n<s>{- }<i>{<s>{Next node: Shock Chance}}"
+    },
+    {
+      "id": "lightning43",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #16}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(200, 103, 110)>{Attribute})}}"
+    },
+    {
+      "id": "intelligence10",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #17}}\r\n<s>{- }<i>{<s>{Next node: Skill Speed}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}"
+    },
+    {
+      "id": "attack_speed47",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #18}}\r\n<s>{- }<i>{<s>{Next node: Flow State}}"
+    },
+    {
+      "id": "attack_speed37",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #19}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(200, 103, 110)>{Attribute})}}"
+    },
+    {
+      "id": "dexterity6",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #20}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(134, 189, 163)>{Attribute})}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}"
+    },
+    {
+      "id": "dexterity5",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #21}}\r\n<s>{- }<i>{<s>{Next node: Energy Shield Delay}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(134, 189, 163)>{Attribute} is recommended}"
+    },
+    {
+      "id": "energy_shield_recovery5",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #22}}\r\n<s>{- }<i>{<s>{Next node: Mystic Stance}}"
+    },
+    {
+      "id": "energy_shield_recovery12",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #23}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(162, 207, 251)>{Attribute})}}"
+    },
+    {
+      "id": "attributes28",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #24}}\r\n<s>{- }<i>{<s>{Next node: Mana Cost Efficiency}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(162, 207, 251)>{Attribute} is recommended}"
+    },
+    {
+      "id": "mana_regeneration11",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #25}}\r\n<s>{- }<i>{<s>{Next node: Mana Cost Efficiency}}"
+    },
+    {
+      "id": "mana_regeneration8",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #26}}\r\n<s>{- }<i>{<s>{Next node: Conservative Casting}}"
+    },
+    {
+      "id": "mana_regeneration17",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #27}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "intelligence7",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #28}}\r\n<s>{- }<i>{<s>{Next node: Attack Area Damage and Area}}"
+    },
+    {
+      "id": "area_attacks44",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #29}}\r\n<s>{- }<i>{<s>{Next node: Attack Area}}"
+    },
+    {
+      "id": "area_attacks51",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #30}}\r\n<s>{- }<i>{<s>{Next node: Attack Area}}"
+    },
+    {
+      "id": "area_attacks52",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #31}}\r\n<s>{- }<i>{<s>{Next node: Dizzying Sweep}}"
+    },
+    {
+      "id": "area_attacks58",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #32}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack22",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #33}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack24",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #34}}\r\n<s>{- }<i>{<s>{Next node: Killer Instinct}}"
+    },
+    {
+      "id": "attack27",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #35}}\r\n<s>{- }<i>{<s>{Next node: Attack Speed}}"
+    },
+    {
+      "id": "attack_speed5",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #36}}\r\n<s>{- }<i>{<s>{Next node: Tenfold Attacks}}"
+    },
+    {
+      "id": "attack_speed30",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #37}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "dexterity10",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #38}}\r\n<s>{- }<i>{<s>{Next node: Mana Leech}}"
+    },
+    {
+      "id": "mana_leech10",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #39}}\r\n<s>{- }<i>{<s>{Next node: Siphon}}"
+    },
+    {
+      "id": "mana_leech18",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #40}}\r\n<s>{- }<i>{<s>{Next node: Impale Magnitude}}"
+    },
+    {
+      "id": "shadow_impale7",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #41}}\r\n<s>{- }<i>{<s>{Next node: Impale Magnitude}}"
+    },
+    {
+      "id": "shadow_impale8",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #42}}\r\n<s>{- }<i>{<s>{Next node: Lasting Anguish}}"
+    },
+    {
+      "id": "shadow_impale1",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #43}}\r\n<s>{- }<i>{<s>{Next node: Life on Kill}}"
+    },
+    {
+      "id": "life_on_kill1",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #44}}\r\n<s>{- }<i>{<s>{Next node: Life from Death}}"
+    },
+    {
+      "id": "life_on_kill14",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #45}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(200, 103, 110)>{Attribute})}}"
+    },
+    {
+      "id": "attributes41",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #46}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(200, 103, 110)>{Attribute})}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}"
+    },
+    {
+      "id": "intelligence66",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #47}}\r\n<s>{- }<i>{<s>{Next node: Critical Damage}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}"
+    },
+    {
+      "id": "criticals10",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #48}}\r\n<s>{- }<i>{<s>{Next node: Ambush Damage}}"
+    },
+    {
+      "id": "criticals45",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #49}}\r\n<s>{- }<i>{<s>{Next node: Oath of the Brotherhood}}"
+    },
+    {
+      "id": "criticals29",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #50}}\r\n<s>{- }<i>{<s>{Next node: Ambush Damage}}"
+    },
+    {
+      "id": "criticals13",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #51}}\r\n<s>{- }<i>{<s>{Next node: Movement Speed while Stealthed}}"
+    },
+    {
+      "id": "criticals19",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #52}}\r\n<s>{- }<i>{<s>{Next node: Silent Steps}}"
+    },
+    {
+      "id": "criticals50",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #53}}\r\n<s>{- }<i>{<s>{Next node: Mana Regeneration while Stealthed}}"
+    },
+    {
+      "id": "shadow_stealth15",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #54}}\r\n<s>{- }<i>{<s>{Next node: Movement Speed while Stealthed}}"
+    },
+    {
+      "id": "shadow_stealth16",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #55}}\r\n<s>{- }<i>{<s>{Next node: Teachings of the Brotherhood}}"
+    },
+    {
+      "id": "shadow_stealth2",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #56}}\r\n<s>{- }<i>{<s>{Next node: Ambush Damage}}"
+    },
+    {
+      "id": "shadow_stealth14",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #57}}\r\n<s>{- }<i>{<s>{Next node: Maximum Darkness}}"
+    },
+    {
+      "id": "shadow_stealth13",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #58}}\r\n<s>{- }<i>{<s>{Next node: Commandments of Silence}}"
+    },
+    {
+      "id": "shadow_stealth3",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #59}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "intelligence25",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #60}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "dexterity9",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #61}}\r\n<s>{- }<i>{<s>{Next node: Ambush Damage}}"
+    },
+    {
+      "id": "shadow_stealth24",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #62}}\r\n<s>{- }<i>{<s>{Next node: Maximum Darkness}}"
+    },
+    {
+      "id": "shadow_stealth10",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #63}}\r\n<s>{- }<i>{<s>{Next node: Ambush Damage and Maximum Darkness}}"
+    },
+    {
+      "id": "shadow_stealth23_",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #64}}\r\n<s>{- }<i>{<s>{Next node: A Debt to Darkness}}"
+    },
+    {
+      "id": "shadow_stealth6",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #65}}\r\n<s>{- }<i>{<s>{Next node: Attack Area}}"
+    },
+    {
+      "id": "area_attacks53",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #66}}\r\n<s>{- }<i>{<s>{Next node: Attack Area}}"
+    },
+    {
+      "id": "area_attacks55",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #67}}\r\n<s>{- }<i>{<s>{Next node: Resolute Reach}}"
+    },
+    {
+      "id": "area_attacks57_",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #68}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "dexterity7",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #69}}\r\n<s>{- }<i>{<s>{Next node: Shade Life}}"
+    },
+    {
+      "id": "shadow_stealth21",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #70}}\r\n<s>{- }<i>{<s>{Next node: Shade Life}}"
+    },
+    {
+      "id": "shadow_stealth12",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #71}}\r\n<s>{- }<i>{<s>{Next node: Shade Duration}}"
+    },
+    {
+      "id": "shadow_stealth11",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #72}}\r\n<s>{- }<i>{<s>{Next node: Dissimulation}}"
+    },
+    {
+      "id": "shadow_stealth4",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #73}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "dexterity46",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #74}}\r\n<s>{- }<i>{<s>{Next node: Dagger Damage}}"
+    },
+    {
+      "id": "dagger4",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #75}}\r\n<s>{- }<i>{<s>{Next node: Dagger Speed}}"
+    },
+    {
+      "id": "dagger7",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #76}}\r\n<s>{- }<i>{<s>{Next node: Dagger Speed}}"
+    },
+    {
+      "id": "dagger6",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #77}}\r\n<s>{- }<i>{<s>{Next node: Dagger Speed}}"
+    },
+    {
+      "id": "dagger5",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #78}}\r\n<s>{- }<i>{<s>{Next node: Perandus Heirloom}}"
+    },
+    {
+      "id": "dagger13",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #79}}\r\n<s>{- }<i>{<s>{Next node: Dagger Critical Damage}}"
+    },
+    {
+      "id": "dagger15",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #80}}\r\n<s>{- }<i>{<s>{Next node: Dagger Critical Damage}}"
+    },
+    {
+      "id": "dagger14",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #81}}\r\n<s>{- }<i>{<s>{Next node: Sharpened Storm}}"
+    },
+    {
+      "id": "dagger18",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #82}}\r\n<s>{- }<i>{<s>{Next node: Attribute (<rgb(200, 103, 110)>{Attribute})}}"
+    },
+    {
+      "id": "dexterity44",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #83}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}\r\n\r\n<b>{<m>{Option:}}\r\n<s>{<rgb(200, 103, 110)>{Attribute} is recommended}"
+    },
+    {
+      "id": "dexterity43",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #84}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "attributes75",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #85}}\r\n<s>{- }<i>{<s>{Next node: Shade Life}}"
+    },
+    {
+      "id": "shadow_impale18",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #86}}\r\n<s>{- }<i>{<s>{Next node: Shade Duration}}"
+    },
+    {
+      "id": "shadow_impale24",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #87}}\r\n<s>{- }<i>{<s>{Next node: Shade Duration}}"
+    },
+    {
+      "id": "shadow_stealth20",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #88}}\r\n<s>{- }<i>{<s>{Next node: Deceptive Coin}}"
+    },
+    {
+      "id": "shadow_stealth5",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #89}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "attributes35",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #90}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "attributes22_",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #91}}\r\n<s>{- }<i>{<s>{Next node: Opening Strike Damage}}"
+    },
+    {
+      "id": "enemies_on_full_life4",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #92}}\r\n<s>{- }<i>{<s>{Next node: Opening Strike Damage}}"
+    },
+    {
+      "id": "enemies_on_full_life7",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #93}}\r\n<s>{- }<i>{<s>{Next node: First Approach}}"
+    },
+    {
+      "id": "enemies_on_full_life9",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #94}}\r\n<s>{- }<i>{<s>{Next node: [Jewel] Socket}}"
+    },
+    {
+      "id": "jewel_slot2003",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #95}}\r\n<s>{- }<i>{<s>{Next node: [Jewel] Socket}}"
+    },
+    {
+      "id": "jewel_slot2004",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #96}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack41__",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #97}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack42",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #98}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack43",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #99}}\r\n<s>{- }<i>{<s>{Next node: Concussive Attack}}"
+    },
+    {
+      "id": "attack45",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #100}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "dexterity41",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #101}}\r\n<s>{- }<i>{<s>{Next node: Attribute}}"
+    },
+    {
+      "id": "attributes26",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #102}}\r\n<s>{- }<i>{<s>{Next node: Shade Life}}"
+    },
+    {
+      "id": "shadow_stealth30",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #103}}\r\n<s>{- }<i>{<s>{Next node: Shade Life}}"
+    },
+    {
+      "id": "shadow_stealth31",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #104}}\r\n<s>{- }<i>{<s>{Next node: Substitution}}"
+    },
+    {
+      "id": "shadow_stealth25",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #105}}\r\n<s>{- }<i>{<s>{Next node: Attack Damage}}"
+    },
+    {
+      "id": "attack18",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #106}}\r\n<s>{- }<i>{<s>{Next node: Poison Damage}}"
+    },
+    {
+      "id": "mana_leech2",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #107}}\r\n<s>{- }<i>{<s>{Next node: Honed Blade}}"
+    },
+    {
+      "id": "accuracy30",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #108}}\r\n<s>{- }<i>{<s>{Next node: Surpassing Impale Extraction Chance}}"
+    },
+    {
+      "id": "attack8",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #109}}\r\n<s>{- }<i>{<s>{Next node: Shuriken }}"
+    },
+    {
+      "id": "mana_leech19",
+      "level_interval": [
+        0,
+        100
+      ],
+      "additional_text": "<b>{<m>{Allocation Step #110}}"
+    }
+  ],
+  "skills": [
+    {
+      "id": "Metadata/Items/Gems/SkillGemViperStrike",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            0,
+            15
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemConcentratedEffect",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShroud",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            0,
+            15
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEtherealKnives",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutality",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShrapnelTrap",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutality",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemFreezingTrap",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemIceBite",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemBladeOfNight",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            0,
+            15
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempo",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemWhispersOfTheDamned",
+      "level_interval": [
+        0,
+        15
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            0,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemJaggedEdge",
+      "level_interval": [
+        0,
+        15
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShadowExtraction",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempo",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemLightningInfusion",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemViperStrike",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemConcentratedEffect",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemImpalingBlade",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShroud",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEtherealKnives",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemLongshot",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShrapnelTrap",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRearm",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemBladeOfNight",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempo",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMomentum",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemWhispersOfTheDamned",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemJaggedEdge",
+      "level_interval": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemFreezingTrap",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemIceBite",
+          "level_interval": [
+            16,
+            32
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemPrimalArmamentTwo",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemAscendancyIntoTheShadows",
+      "level_interval": [
+        16,
+        32
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            16,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShadowExtraction",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempo",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCloseCombat",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemViperStrike",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemConcentratedEffect",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCorrosion",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShroud",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemBeguilingShades",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEtherealKnives",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemLongshot",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRetreatTwo",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShrapnelTrap",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRearm",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemBladeOfNight",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempo",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMomentum",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemWhispersOfTheDamned",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemJaggedEdge",
+      "level_interval": [
+        33,
+        44
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemAscendancyIntoTheShadows",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemElectrocutionTrap",
+      "level_interval": [
+        33,
+        44
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemPrimalArmamentTwo",
+          "level_interval": [
+            33,
+            44
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemInnervate",
+          "level_interval": [
+            33,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShroud",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemBeguilingShades",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShadowExtraction",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemCloseCombat",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemAncestralCall",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemViperStrike",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemVampirism",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemConcentratedEffect",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCorrosion",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEtherealKnives",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRetreatTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRicochetTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gem/SkillGemShadowAssault",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemCrescendoTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCloseCombat",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemBladeOfNight",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMomentum",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemAncestralCall",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemWhispersOfTheDamned",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemJaggedEdge",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemCannibalism",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemClarity",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemAscendancyIntoTheShadows",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemIngenuityTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEclipse",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemGloriousCarnage",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShrapnelTrap",
+      "level_interval": [
+        45,
+        53
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            45,
+            53
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRearm",
+          "level_interval": [
+            45,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShroud",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemIngenuityTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemBeguilingShades",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShadowExtraction",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gem/SupportGemAncestralCallTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCloseCombatTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEtherealKnives",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRicochetTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemChainThree",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gem/SkillGemShadowAssault",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemCrescendoTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCloseCombatTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemPursuitThree",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemBladeOfNight",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gem/SupportGemAncestralCallTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMomentum",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemCloseCombatTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemWhispersOfTheDamned",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemAscendancyIntoTheShadows",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gem/SupportGemConceal",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemIngenuityTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEclipse",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemGloriousCarnage",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemArcaneTempoTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemGrimBargain",
+      "level_interval": [
+        54,
+        100
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemJaggedEdge",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemClarity",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemShrapnelTrap",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemBrutalityTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gem/SupportGemRearm",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Metadata/Items/Gems/SkillGemEclipse",
+      "level_interval": [
+        54,
+        100
+      ],
+      "support_skills": [
+        {
+          "id": "Metadata/Items/Gems/SupportGemGloriousCarnage",
+          "level_interval": [
+            54,
+            100
+          ]
+        },
+        {
+          "id": "Metadata/Items/Gems/SupportGemArcaneTempoTwo",
+          "level_interval": [
+            54,
+            100
+          ]
+        }
+      ]
+    }
+  ],
+  "inventory_slots": [
+    {
+      "inventory_id": "Weapon1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Crone Knife (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. Adds # to # Physical Damage (local)\r\n3. # to Accuracy Rating (local)\r\n4. #% increased Attribute Requirements (local)\r\n5. Gain # Mana per enemy killed\r\n6. # to Maximum Darkness}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{GET ONE CRONE DAGGER FROM WEAPON PILES IN RED VALE.\r\nGET SECOND FROM NPC IN TOWN(if needed).\r\nUSE TRANSMUTE / AUGMENT TO CRAFT.}"
+    },
+    {
+      "inventory_id": "Offhand1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Crone Knife (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. # to Accuracy Rating (local)\r\n3. #% increased Attribute Requirements (local)\r\n4. # to Level of all Melee Skills\r\n5. Gain # Mana per enemy killed}"
+    },
+    {
+      "inventory_id": "BodyArmour1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Hermit Garb\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. # to Spirit\r\n3. #% to Cold Resistance\r\n4. #% to Lightning Resistance\r\n5. #% reduced Ignite Duration on you\r\n6. # to # Physical Thorns damage}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Literally any life or resistances are good! \r\nAny type is fine, you don't have scaling for them yet.}"
+    },
+    {
+      "inventory_id": "Helm1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Hewn Mask (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Evasion and Energy Shield (local)\r\n2. # to maximum Life\r\n3. # to maximum Mana\r\n4. #% to Fire Resistance\r\n5. #% to Cold Resistance\r\n6. #% to Lightning Resistance}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any base, look for Life + Resists.\r\nIntelligence / Dexterity, Critical Chance also helpful.}"
+    },
+    {
+      "inventory_id": "Ring1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Iron Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Cold damage to Attacks\r\n3. # to maximum Life\r\n4. # to maximum Mana\r\n5. #% increased Rarity of Items found\r\n6. #% to Fire Resistance\r\n7. Leech #% of Physical Attack Damage as Mana}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{You typically wont find rings this early.\r\nIf you do craft it hoping for damage, resists or life!}"
+    },
+    {
+      "inventory_id": "Amulet1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Crimson Amulet\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Spell Damage\r\n2. # to maximum Energy Shield\r\n3. # to maximum Life\r\n4. #% to Fire Resistance\r\n5. #% to Cold Resistance\r\n6. #% to Lightning Resistance\r\n7. # to all Attributes}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Finding any Amulet this early is very lucky.\r\nIf you do, craft it!\r\nLife, Resists, Attributes and +Melee skills are best!}"
+    },
+    {
+      "inventory_id": "Gloves1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Gauze Wraps (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Fire damage to Attacks\r\n3. # to maximum Mana\r\n4. # to Level of all Melee Skills\r\n5. #% increased Critical Hit Chance\r\n6. Gain # Life per Enemy Hit with Attacks}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Prioritize DAMAGE on gloves!\r\nThere are many good damage stats: \r\nPhysical, elemental, attack speed, criticals, and +melee levels!\r\nCheck vendors whenever in town for damage upgrades on gloves.}"
+    },
+    {
+      "inventory_id": "Boots1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Frayed Shoes (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Movement Speed\r\n2. # to Evasion Rating (local)\r\n3. #% increased Evasion Rating (local)\r\n4. #% increased Attribute Requirements (local)\r\n5. # to Dexterity\r\n6. # Life Regeneration per second\r\n7. # to Stun Threshold}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Movement speed is highest priority (though Shadow can live without it).\r\nSpend currency on weapons, rings and gloves before trying for speed boots.\r\nAny life or resists is fine too.}"
+    },
+    {
+      "inventory_id": "Belt1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Rawhide Belt\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to Armour\r\n2. # to maximum Life\r\n3. #% increased Flask Mana Recovery rate\r\n4. # to Strength\r\n5. #% to Cold Resistance\r\n6. #% to Lightning Resistance\r\n7. Has # Charm Slots (local)\r\n8. #% increased Charm Charges gained}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Belt is a low priority slot with a lot of low impact stats.\r\nTransmute + Augment only if you have spares.\r\nLife, Resist, and Strength.}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Medium Life Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. #% increased Amount Recovered (local)}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Get level 4 flasks for free from <rgb(255, 255, 255)>{Areagne} (the Witch's Hut) in the Grelwood zone!\r\nTransmute  / Augment if you have 2+ spare.}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 1,
+      "slot_y": 0,
+      "level_interval": [
+        0,
+        9
+      ],
+      "additional_text": "Medium Mana Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. #% increased Amount Recovered (local)}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Get level 4 flasks for free from <rgb(255, 255, 255)>{Areagne} (the Witch's Hut) in the Grelwood zone!\r\nTransmute  / Augment if you have 2+ spare.}"
+    },
+    {
+      "inventory_id": "Weapon1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Simple Dagger (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. Adds # to # Physical Damage (local)\r\n3. #% increased Attack Speed (local)\r\n4. # to Level of all Melee Skills\r\n5. Weapon Filters Critical Chance\r\n6. Weapon Filters Elemental DPS}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any added damage is good, but physical is best!}"
+    },
+    {
+      "inventory_id": "Offhand1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Simple Dagger (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. Adds # to # Physical Damage (local)\r\n3. #% increased Attack Speed (local)\r\n4. # to Level of all Attack Skills\r\n5. Weapon Filters Critical Chance\r\n6. Weapon Filters Elemental DPS}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Mana per kill will make sustaining more comfortable!}"
+    },
+    {
+      "inventory_id": "Ring1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Iron Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Lightning damage to Attacks\r\n3. # to all Attributes\r\n4. #% to all Elemental Resistances}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Damage is top priority on rings. \r\nFrom Act 2 onwards try to get at least one MANA LEECH modifier (on rings, or gloves).}"
+    },
+    {
+      "inventory_id": "Ring2",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Iron Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Lightning damage to Attacks\r\n3. # to all Attributes\r\n4. #% to all Elemental Resistances}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{From Act 2 onwards try to get at least one MANA LEECH modifier (on rings, or gloves).}"
+    },
+    {
+      "inventory_id": "Helm1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Face Mask (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. #% increased Critical Hit Chance\r\n3. #% to Fire Resistance\r\n4. -2% to Cold Resistance\r\n5. Armour Filters Evasion\r\n6. Armour Filters Energy Shield}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any base, look for Life + Resists.\r\nIntelligence / Dexterity, Critical Chance also helpful.}"
+    },
+    {
+      "inventory_id": "BodyArmour1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Waxed Jacket (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. #% to Fire Resistance\r\n3. #% to Cold Resistance\r\n4. #% to Lightning Resistance\r\n5. Armour Filters Evasion\r\n6. Armour Filters Energy Shield}"
+    },
+    {
+      "inventory_id": "Amulet1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Crimson Amulet\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to Level of all Melee Skills\r\n2. # to maximum Life\r\n3. #% increased Critical Hit Chance\r\n4. # to all Attributes\r\n5. #% to all Elemental Resistances}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any amulet base is fine!}"
+    },
+    {
+      "inventory_id": "Gloves1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Gauze Wraps (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Lightning damage to Attacks\r\n3. # to maximum Life\r\n4. # to Level of all Melee Skills\r\n5. #% increased Attack Speed\r\n6. Gain -2 Life per Enemy Hit with Attacks}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Prioritize DAMAGE on gloves!\r\nThere are many good damage stats: \r\nPhysical, elemental, attack speed, criticals, and +melee levels!\r\nCheck vendors whenever in town for damage upgrades on gloves.\r\nFrom Act 2 onwards try to get at least one MANA LEECH modifier (on rings, or gloves).}"
+    },
+    {
+      "inventory_id": "Boots1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Frayed Shoes (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Movement Speed\r\n2. # to maximum Life\r\n3. #% to Fire Resistance\r\n4. #% to Cold Resistance\r\n5. #% to Lightning Resistance}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Movespeed is preferred but not as necessary as other classes thanks to Shroud & Ambush!\r\nSpend currency on weapons, rings and gloves before trying for speed boots.\r\nAny life or resists is fine too.}"
+    },
+    {
+      "inventory_id": "Belt1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Linen Belt\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. #% to Fire Resistance\r\n3. #% to Cold Resistance\r\n4. #% to Lightning Resistance\r\n5. # to maximum Energy Shield\r\n6. Pseudo +# total to Strength}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Belt is a low priority slot with a lot of low impact stats.\r\nTransmute + Augment only if you have spares.\r\nLife, Resist, and Strength.}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Greater Life Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. #% increased Amount Recovered (local)}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Don't forget to upgrade your flasks as often as you can. \r\nAND craft them!}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 1,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Greater Mana Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Amount Recovered (local)\r\n2. #% Chance to gain a charge when you kill an enemy}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Don't forget to upgrade your flasks as often as you can. \r\nAND craft them!}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 2,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Stone Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. Also grants # Guard (local)}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Resistance charms of whatever you have least of are biggest priority. \r\nThen Stun and other status protections!}"
+    },
+    {
+      "inventory_id": "Weapon2",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Clamping Trap (Dex/Int Base)\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{High flat and increased physical damage is the top priority!\r\n+Levels to Trap skills and Critical Strikes are the second priority.\r\nAdded Elemental Damage is also somewhat helpful.}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 3,
+      "slot_y": 0,
+      "level_interval": [
+        10,
+        49
+      ],
+      "additional_text": "Silver Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Used when you are affected by a Slow (local)\r\n2. Recover # Mana when Used (local)\r\n3. #% Chance to gain a charge when you kill an enemy\r\n4. Your speed is unaffected by Slows}"
+    },
+    {
+      "inventory_id": "Weapon1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Phantom Kris (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. Adds # to # Physical Damage (local)\r\n3. #% increased Attack Speed (local)\r\n4. # to Level of all Melee Skills\r\n5. Weapon Filters Critical Chance\r\n6. Weapon Filters Elemental DPS}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any added damage is good, but physical is best!}"
+    },
+    {
+      "inventory_id": "Offhand1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Mail Breaker (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. Adds # to # Physical Damage (local)\r\n3. #% increased Attack Speed (local)\r\n4. # to Level of all Attack Skills\r\n5. Weapon Filters Critical Chance\r\n6. Weapon Filters Elemental DPS}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Mana per kill will make sustaining more comfortable!}"
+    },
+    {
+      "inventory_id": "Ring1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Ruby Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Leech #% of Physical Attack Damage as Mana\r\n2. Adds # to # Physical Damage to Attacks\r\n3. # to all Attributes\r\n4. #% to all Elemental Resistances}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Get Mana Leech on a Ring!\r\nPhysical Damage, Resists, Life and Attributes are all good too.}"
+    },
+    {
+      "inventory_id": "Ring2",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Iron Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. # to all Attributes\r\n3. #% to all Elemental Resistances\r\n4. Leech #% of Physical Attack Damage as Life}"
+    },
+    {
+      "inventory_id": "Helm1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Face Mask (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. #% increased Critical Hit Chance\r\n3. #% to Fire Resistance\r\n4. -2% to Cold Resistance\r\n5. Armour Filters Evasion\r\n6. Armour Filters Energy Shield}"
+    },
+    {
+      "inventory_id": "BodyArmour1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Clandestine Jacket (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. #% to Fire Resistance\r\n3. #% to Cold Resistance\r\n4. #% to Lightning Resistance\r\n5. Armour Filters Evasion\r\n6. Armour Filters Energy Shield}"
+    },
+    {
+      "inventory_id": "Amulet1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Crimson Amulet\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to Level of all Melee Skills\r\n2. # to maximum Life\r\n3. #% increased Critical Hit Chance\r\n4. # to all Attributes\r\n5. #% to all Elemental Resistances}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any amulet base is fine!}"
+    },
+    {
+      "inventory_id": "Gloves1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Furtive Wraps (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Lightning damage to Attacks\r\n3. # to maximum Life\r\n4. # to Level of all Melee Skills\r\n5. #% increased Attack Speed}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Prioritize DAMAGE on gloves!\r\nThere are many good damage stats: \r\nPhysical, elemental, attack speed, criticals, and +melee levels!\r\nCheck vendors and gamble for damage upgrades on gloves.}"
+    },
+    {
+      "inventory_id": "Boots1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Velour Shoes (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Movement Speed\r\n2. # to maximum Life\r\n3. #% to Fire Resistance\r\n4. #% to Cold Resistance\r\n5. #% to Lightning Resistance}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Movespeed is preferred but not as necessary as other classes thanks to Shroud & Ambush!\r\nSpend currency on weapons, rings and gloves before trying for speed boots.\r\nAny life or resists is fine too.}"
+    },
+    {
+      "inventory_id": "Belt1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Linen Belt\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. #% to Fire Resistance\r\n3. #% to Cold Resistance\r\n4. #% to Lightning Resistance\r\n5. # to maximum Energy Shield\r\n6. Pseudo +# total to Strength}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Any life, resists or attributes you can get here are helpful!}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Transcendent Life Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. #% increased Amount Recovered (local)}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Don't forget to upgrade your flasks as often as you can. \r\nAND craft them!}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 1,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Transcendent Mana Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Amount Recovered (local)\r\n2. #% Chance to gain a charge when you kill an enemy}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Don't forget to upgrade your flasks as often as you can. \r\nAND craft them!}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 2,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Stone Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. Also grants # Guard (local)}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Resistance charms of whatever you have least of are biggest priority. \r\nThen Stun and other status protections!}"
+    },
+    {
+      "inventory_id": "Weapon2",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Snare Trap (Dex/Int Base)\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Snare Traps Maim and increase melee damage taken by 20%!\r\nHigh flat and increased physical damage is the top priority!\r\n+Levels to Trap skills and Critical Strikes are the second priority.\r\nAdded Elemental Damage is also somewhat helpful.}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 3,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Silver Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Used when you are affected by a Slow (local)\r\n2. Recover # Mana when Used (local)\r\n3. #% Chance to gain a charge when you kill an enemy\r\n4. Your speed is unaffected by Slows}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 4,
+      "slot_y": 0,
+      "level_interval": [
+        50,
+        64
+      ],
+      "additional_text": "Thawing Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Used when you become Frozen (local)\r\n2. Recover # Mana when Used (local)\r\n3. #% increased Charges gained (local)}"
+    },
+    {
+      "inventory_id": "Weapon1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Honed Dagger (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. Adds # to # Physical Damage (local)\r\n3. # to Accuracy Rating (local)\r\n4. #% increased Attribute Requirements (local)\r\n5. Gain # Mana per enemy killed\r\n6. # to Maximum Darkness}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{High total Physical Damage per second is top priority.\r\n+Melee Levels, Critical Chance, +1 Shades, +Max Darkness all helpful.\r\nI purchased this Dagger cheapily with a missing Prefix and slammed it with a Greater Exalt.}"
+    },
+    {
+      "inventory_id": "Offhand1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Honed Dagger (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Physical Damage (local)\r\n2. # to Accuracy Rating (local)\r\n3. #% increased Attribute Requirements (local)\r\n4. # to Level of all Melee Skills\r\n5. Gain # Mana per enemy killed}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Another exalt slam example, this one not as good but a good candidate for an Abyss craft or reforge with league Currency.}"
+    },
+    {
+      "inventory_id": "BodyArmour1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Sleek Jacket (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to maximum Life\r\n2. # to Spirit\r\n3. #% to Cold Resistance\r\n4. #% to Lightning Resistance\r\n5. #% reduced Ignite Duration on you\r\n6. # to # Physical Thorns damage}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Spirit is non-essential, it just lets you run Vitality and Precision.\r\nGet High Life, Resistances, Evasion and Energy Shield.}"
+    },
+    {
+      "inventory_id": "Helm1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Brigand Mask (Dex/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Evasion and Energy Shield (local)\r\n2. # to maximum Life\r\n3. # to maximum Mana\r\n4. #% to Fire Resistance\r\n5. #% to Cold Resistance\r\n6. #% to Lightning Resistance}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Get High Life, Resistances, Evasion and Energy Shield.}"
+    },
+    {
+      "inventory_id": "Gloves1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Runeforged Goldcast Cuffs (Str/Int Base)\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Fire damage to Attacks\r\n3. # to maximum Mana\r\n4. # to Level of all Melee Skills\r\n5. #% increased Critical Hit Chance\r\n6. Gain # Life per Enemy Hit with Attacks}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Focus on Physical Damage, Critical Chance, Attack Speed and +Melee Levels.\r\nLife, Resists and Defences are secondary.}"
+    },
+    {
+      "inventory_id": "Belt1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Double Belt\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. # to Armour\r\n2. # to maximum Life\r\n3. #% increased Flask Mana Recovery rate\r\n4. # to Strength\r\n5. #% to Cold Resistance\r\n6. #% to Lightning Resistance\r\n7. Has # Charm Slots (local)\r\n8. #% increased Charm Charges gained}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Life, Resists and Strength!}"
+    },
+    {
+      "inventory_id": "Ring1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Lazuli Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Cold damage to Attacks\r\n3. # to maximum Life\r\n4. # to maximum Mana\r\n5. #% increased Rarity of Items found\r\n6. #% to Fire Resistance\r\n7. Leech #% of Physical Attack Damage as Mana}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{GET MANA LEECH ON AT LEAST 1 RING OR YOUR GLOVES!\r\nPhysical Damage, Life, Resists and Attributes.}"
+    },
+    {
+      "inventory_id": "Ring2",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Ruby Ring\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Adds # to # Physical Damage to Attacks\r\n2. Adds # to # Lightning damage to Attacks\r\n3. #% increased Fire Damage\r\n4. # to Strength\r\n5. #% to Fire Resistance\r\n6. #% to Cold Resistance\r\n7. #% increased Mana Regeneration Rate}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{GET MANA LEECH ON AT LEAST 1 RING OR YOUR GLOVES!\r\nPhysical Damage, Life, Resists and Attributes.}"
+    },
+    {
+      "inventory_id": "Boots1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "<rgb(134, 189, 163)>{<b>{<m>{Leatherplate Boots (Dex Base)}}}\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Movement Speed\r\n2. # to Evasion Rating (local)\r\n3. #% increased Evasion Rating (local)\r\n4. #% increased Attribute Requirements (local)\r\n5. # to Dexterity\r\n6. # Life Regeneration per second\r\n7. # to Stun Threshold}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Movement Speed, Life and Resists.\r\nThese are my cruddy SSF boots}"
+    },
+    {
+      "inventory_id": "Amulet1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Stellar Amulet\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. #% increased Spell Damage\r\n2. # to maximum Energy Shield\r\n3. # to maximum Life\r\n4. #% to Fire Resistance\r\n5. #% to Cold Resistance\r\n6. #% to Lightning Resistance\r\n7. # to all Attributes}\r\n\r\n<b>{<m>{Notes}}\r\n-------------------\r\n<s>{Life, Attributes, Resists are the main priorities!\r\nThis is my campaign SSF Amulet.}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 0,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Ultimate Life Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. #% increased Amount Recovered (local)}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 2,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Antidote Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. Used when you become Poisoned (local)\r\n3. #% increased Duration (local)}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 3,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Silver Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Used when you are affected by a Slow (local)\r\n2. Recover # Mana when Used (local)\r\n3. #% Chance to gain a charge when you kill an enemy\r\n4. Your speed is unaffected by Slows}"
+    },
+    {
+      "inventory_id": "Trinket1",
+      "slot_x": 4,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Thawing Charm\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Used when you become Frozen (local)\r\n2. Recover # Mana when Used (local)\r\n3. #% increased Charges gained (local)}"
+    },
+    {
+      "inventory_id": "Flask1",
+      "slot_x": 1,
+      "slot_y": 0,
+      "level_interval": [
+        65,
+        100
+      ],
+      "additional_text": "Ultimate Mana Flask\r\n\r\n<b>{<m>{Stat Priority}}\r\n-------------------\r\n<s>{1. Gains # Charges per Second (local)\r\n2. #% increased Amount Recovered (local)}"
+    }
+  ]
+}
