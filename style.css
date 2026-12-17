@@ -70,3 +70,8 @@ footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83
 .equipped-title img{width:60px;height:64px;object-fit:contain;filter:drop-shadow(0 3px 4px #000b)}
 .gear-check{position:absolute;top:3px;right:4px;color:#b9facd;font-style:normal;line-height:1;font-weight:bold;text-shadow:0 1px 4px #000}
 @media(max-width:720px){.equipment-layout{grid-template-columns:1fr}}
+.gear-modes{margin-top:12px}
+.equipped-detail h4{margin:14px 0 2px;color:var(--gold)}
+.gear-form{display:grid;gap:9px;margin:10px 0}
+.gear-form label{display:grid;gap:4px}
+.gear-form input,.gear-form textarea{width:100%;min-height:44px;padding:8px 10px;border-radius:5px;border:1px solid var(--line);background:#151315;color:var(--ink);font:inherit}

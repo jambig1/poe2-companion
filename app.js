@@ -19,6 +19,7 @@ const migratedTabs = ['Tree','Gems','Gear','Combat'];
 const state = {
   level: Math.min(100,Math.max(1,Number(prefs.level)||1)),
   tab: tabs.includes(prefs.tab) ? prefs.tab : migratedTabs[prefs.tab] || 'Tree',
+  ownedGear: prefs.ownedGear && typeof prefs.ownedGear==='object' && !Array.isArray(prefs.ownedGear) ? prefs.ownedGear : {},
   done: prefs.done && typeof prefs.done==='object' ? prefs.done : {},
   act: Math.min(5,Math.max(0,Number(prefs.act)||0))
 };
@@ -138,12 +139,27 @@ const equipmentSlots = [
   ['life','Life flask','Flask1:0'],['charm1','Charm 1','Trinket1:2'],['charm2','Charm 2','Trinket1:3'],
   ['charm3','Charm 3','Trinket1:4'],['mana','Mana flask','Flask1:1']
 ];
-let weaponSet=1, selectedGear='main';
+let weaponSet=1, selectedGear='main', gearView='targets';
+const ownedSlot = id => ['main','off'].includes(id) ? id+'-'+weaponSet : id;
+const itemArt = base => Object.hasOwn(gearImages,base) ? gearImages[base] : '';
+const generalSources = {
+  Weapon:'Look for this base in area loot or check town weapon vendors as you level. If you trade, search by base and physical damage.',
+  Offhand:'Look for this base in area loot or check town weapon vendors as you level. If you trade, search by base and physical damage.',
+  Flask:'Check town flask stock and pick up higher-tier flasks as you progress. Replace yours when the new flask gives better recovery.',
+  Trinket:'Look for this charm in campaign loot or trade for the base. Keep the charm that counters the ailment you are facing.',
+  Ring:'Check jewellery drops, vendor stock or trade. Compare added attack damage and resistances.',
+  Amulet:'Check jewellery drops, vendor stock or trade. Compare attributes, life and resistances.'
+};
+function gearSource(item) {
+  if (item.base==='Crone Knife') return `<h4>Where to get it</h4><p><strong>Act 1 · The Red Vale.</strong> Check the weapon piles for your first Crone Knife. For a second, check the vendor in Clearfell Encampment.</p><p><a href="https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide">ZiggyD’s levelling guide</a></p>`;
+  const advice=generalSources[item.type] || 'Check area loot and town vendors for a usable base, or search for the base on trade. Prioritise the listed stats when comparing alternatives.';
+  return `<h4>Where to look</h4><p>${advice}</p><small>General sourcing · No specific boss or location confirmed for this target.</small>`;
+}
 const gearKey = g => 'gear'+g.inventory_id+g.level_interval[0]+':'+g.slot_x+':'+g.slot_y;
 function gearItem(g) {
   const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
   const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
-  return {title,base,notes:notes.join('\n').trim(),src:gearImages[base],key:gearKey(g),range:g.level_interval};
+  return {title,base,notes:notes.join('\n').trim(),src:itemArt(base),key:gearKey(g),type:g.inventory_id.replace(/\d+$/,'')};
 }
 function renderGear() {
   const gear=build.inventory_slots.filter(atLevel);
@@ -151,31 +167,49 @@ function renderGear() {
     /^(Flask|Trinket)/.test(g.inventory_id)?g.inventory_id+':'+g.slot_x:g.inventory_id,gearItem(g)
   ]));
   const slots=equipmentSlots.map(([id,label,key])=>({
-    id,label,item:bySlot.get(key==='Weapon'||key==='Offhand'?key+weaponSet:key)
+    id,label,owned:state.ownedGear[ownedSlot(id)],item:bySlot.get(key==='Weapon'||key==='Offhand'?key+weaponSet:key)
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
   const range=gear[0]?.level_interval;
+  const nextLevel=build.inventory_slots.reduce((level,g)=>g.level_interval[0]>state.level?Math.min(level,g.level_interval[0]):level,Infinity);
+  const nextWeapon=build.inventory_slots.find(g=>g.inventory_id==='Weapon1'&&g.level_interval[0]===nextLevel);
+  const showOwned=gearView==='owned';
+  const gearForm=`<form id="owned-gear-form" class="gear-form">
+    <label>Item name<input name="name" maxlength="100" required placeholder="e.g. Gloom Fang" value="${escape(active.owned?.title||'')}"></label>
+    <label>Item base <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" placeholder="e.g. ${escape(active.item?.base||'Iron Ring')}" value="${escape(active.owned?.base||'')}"></label>
+    <datalist id="gear-bases">${Object.keys(gearImages).sort().map(base=>`<option value="${escape(base)}"></option>`).join('')}</datalist>
+    <label>Modifiers or notes <small>(optional)</small><textarea name="notes" rows="3" maxlength="1600" placeholder="e.g. Adds 8–14 Physical Damage">${escape(active.owned?.notes||'')}</textarea></label>
+    <div class="controls"><button type="submit" class="primary">Save item</button>${active.owned?'<button type="button" data-action="remove-gear">Remove item</button>':''}</div>
+  </form>`;
   const tip=state.level<10?'Upgrade the dagger base first. Use Transmutation and Augmentation on a promising weapon as currency allows.'
     :'Look for physical damage prefixes. Consider a Regal on a strong magic dagger, quality on a good physical base and an Iron Rune on a weapon you expect to keep.';
-  const slotMarkup=({id,label,item})=>`<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}"
+  const slotMarkup=({id,label,item:target,owned})=>{
+    const item=showOwned ? owned && {...owned,src:itemArt(owned.base)} : target;
+    return `<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}"
     data-gear-slot="${id}" ${item?`data-gear-key="${escape(item.key)}"`:''} aria-pressed="${active.id===id}"
-    aria-label="${escape(label+' · '+(item?.title||'No recommendation'))}">
+    aria-label="${escape(label+' · '+(item?.title||(showOwned?'Empty':'No recommendation')))}">
     ${item?.src?`<img src="${item.src}" alt="" draggable="false">`:''}
-    <span>${escape(label)}</span><i class="gear-check" aria-hidden="true" ${item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
+    <span>${escape(showOwned&&item&&!item.src?item.title:label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
+  };
   view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
     <div><h2>Equipment</h2><p class="muted">Level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
     <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
+    <div class="controls gear-modes" aria-label="Gear view"><button data-gear-view="targets" aria-pressed="${!showOwned}">Build targets</button><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button></div>
     <div class="equipment-layout"><div class="equipment-frame" role="group" aria-label="Equipment slots">
       <div class="equipment-body">${slots.slice(0,10).map(slotMarkup).join('')}</div>
       <div class="equipment-belt">${slots.slice(10).map(slotMarkup).join('')}</div>
     </div><div class="equipment-notes">
       <article class="panel equipped-detail" aria-live="polite" aria-label="Selected equipment">
         <p class="eyebrow">${escape(active.label)}</p>
-        ${active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
+        ${showOwned?`${active.owned?`<div class="equipped-title">${itemArt(active.owned.base)?`<img src="${itemArt(active.owned.base)}" alt="">`:''}<h3>${escape(active.owned.title)}</h3></div>`:'<h3>Add your item</h3>'}
+          ${gearForm}${active.item?`<p class="muted">Build target · ${escape(active.item.title)}</p>`:''}`:active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
+          ${active.owned?`<p class="muted">Your item · ${escape(active.owned.title)}</p>`:''}
+          ${gearSource(active.item)}
           ${checkbox(active.item.key,'Gear checked')}
           ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
           :'<h3>No recommendation</h3><p class="muted">ZiggyD’s export leaves this slot empty at the selected level.</p>'}
-      </article><article class="panel"><h3>Crafting priorities</h3><p class="muted">${tip}</p></article>
+      </article><article class="panel"><h3>Upgrade priorities</h3><p>Daggers with strong flat and increased physical damage first. Look for movement speed on boots, added attack damage on rings and gloves, and life and resistances on armour.</p>
+      ${nextWeapon?`<p><strong>Next build bracket</strong> · Level ${nextLevel}, ${escape(gearItem(nextWeapon).base)}.</p>`:''}<p class="muted">${tip}</p></article>
     </div></div></div>`;
 }
 function renderCombat() {
@@ -222,7 +256,15 @@ function switchScene(value) {
 view.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if (!b) return;
-  const {act,scene,node,action,gearSlot,weaponSet:targetSet}=b.dataset;
+  const {act,scene,node,action,gearSlot,weaponSet:targetSet,gearView:targetView}=b.dataset;
+  if (targetView) {
+    gearView=targetView;renderGear();
+    view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if (action==='remove-gear' && confirm('Remove the saved item from this slot?')) {
+    delete state.ownedGear[ownedSlot(selectedGear)];save();renderGear();return;
+  }
   if (gearSlot || targetSet) {
     if (gearSlot) selectedGear=gearSlot;
     else {weaponSet=Number(targetSet);selectedGear='main';}
@@ -243,6 +285,18 @@ view.addEventListener('click',e=>{
   if (action==='focus' && sceneNext()) tree.focus(sceneNext().key);
   if (action==='zoom-in') tree.zoom(1.3);
   if (action==='zoom-out') tree.zoom(1/1.3);
+});
+view.addEventListener('submit',e=>{
+  if (e.target.id!=='owned-gear-form') return;
+  e.preventDefault();
+  const form=new FormData(e.target);
+  const title=String(form.get('name')).trim();
+  if (!title) {e.target.elements.name.focus();return;}
+  const base=String(form.get('base')).trim();
+  const canonicalBase=Object.keys(gearImages).find(name=>name.toLowerCase()===base.toLowerCase());
+  state.ownedGear[ownedSlot(selectedGear)]={title,base:canonicalBase||base,notes:String(form.get('notes')).trim()};
+  save();renderGear();
+  if (storageOK) $('#status').textContent='Item saved on this device.';
 });
 view.addEventListener('change',e=>{
   if (!e.target.matches('[data-key]')) return;
