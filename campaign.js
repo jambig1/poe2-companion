@@ -47,18 +47,62 @@ export const acts = [
 
 export const rotations = {
   early: {
-    title:'Acts 1–2',
-    clear:['Enter Stealth with Shroud.', 'Ambush the pack with Blade of Night for area damage, or Viper Strike before Blade of Night is available.', 'Use the Ambush kill to reset Shroud and move into the next pack.'],
-    boss:['Use Shroud, then set Shrapnel Trap while stealthed. Ethereal Knives are the dagger-only Impale option.', 'Ambush with Viper Strike and weave in more strikes while Shroud recovers.', 'Once Shadow Extraction is available, apply Engulfed in Darkness with Blade of Night and follow with Shadow Extraction.']
+    title:'Early campaign · Viper Strike',
+    clear:[
+      ['Shroud','Dash to the edge of the pack and enter Stealth. Stay far enough out to avoid being spotted before you attack.'],
+      ['Blade of Night or Viper Strike','Ambush an easy target. Use Blade of Night for groups once you have it, or Viper Strike while levelling toward it.'],
+      ['Shroud again','A kill resets Shroud. Use the reset to move to the next pack or reposition.']
+    ],
+    boss:[
+      ['Shroud → Shrapnel Trap','Enter Stealth and lay one to three traps to prepare Impales. For a dagger-only setup, throw Ethereal Knives from Stealth instead.'],
+      ['Viper Strike','Ambush during a safe opening to trigger Virulent Burst. Follow with a couple of strikes if you can stay in melee.'],
+      ['Blade of Night → Shadow Extraction','Once both skills are available, apply Engulfed in Darkness with Blade of Night and use Extraction to create Shades. Repeat when Shroud is ready.']
+    ]
   },
   middle: {
-    title:'Acts 3–4',
-    clear:['Shroud into a pack and Ambush with Blade of Night.', 'Use Shadow Extraction if marked enemies survive, then move on when Shroud resets.'],
-    boss:['Open with Blade of Night to apply Engulfed in Darkness. Use Shadow Extraction to create Shades.', 'Use Shroud and prepare Impales with Shrapnel Trap or Ethereal Knives. Add Electrocution Trap if you have it equipped.', 'Ambush with Shadow Assault. Repeat once Shroud is available.']
+    title:'Mid campaign · Shadow Assault',
+    clear:[
+      ['Shroud → Blade of Night','Enter Stealth from the edge and Ambush a weaker enemy in the group.'],
+      ['Shadow Extraction','Use it if a marked enemy survives. The setup can create Shades for the next fight. Skip it when Blade of Night clears the pack.'],
+      ['Shroud','Use the kill reset to move straight into the next pack.']
+    ],
+    boss:[
+      ['Blade of Night → Shadow Extraction','Apply Engulfed in Darkness, then consume it to create Shades before your damage window.'],
+      ['Shroud → Impale setup','Enter Stealth. Lay Shrapnel Traps or throw Ethereal Knives. Electrocution Trap is optional if equipped.'],
+      ['Shadow Assault','Press it from Stealth to go straight to its final strike. Existing Shades can join in with Backstabs. Reposition and repeat during the next safe opening.']
+    ]
   },
   late: {
-    title:'After unlocking Eclipse',
-    clear:['Keep the Shroud and Blade of Night loop for ordinary packs.', 'Use Eclipse when charged to chain Ambush attacks on tougher groups.'],
-    boss:['Apply Engulfed in Darkness with Blade of Night, then use Shadow Extraction to build Shades.', 'Build Impales with Ethereal Knives or the Shrapnel Trap granted by Snare Trap.', 'Activate Eclipse when charged and use your dagger attacks for the Ambush window. Return to Shroud between windows.']
+    title:'Eclipse · From level 52 once equipped',
+    clear:[
+      ['Shroud → Blade of Night','Use your usual Stealth opener for ordinary packs.'],
+      ['Eclipse → Blade of Night','Spend charged Eclipse on a dense or tough group to chain Ambushes. Use Shadow Extraction on marked enemies that survive.']
+    ],
+    boss:[
+      ['Blade of Night → Shadow Extraction','Mark the boss and create Shades before committing to your burst.'],
+      ['Set up Impales','Use Ethereal Knives or the Shrapnel Trap granted by your Snare Trap. If Eclipse is still charging, fight in short Shroud windows.'],
+      ['Eclipse → Shadow Assault','Activate Eclipse during a safe opening and repeat Shadow Assault while the window lasts. Return to Shroud between windows.']
+    ]
+  },
+  endgame: {
+    title:'Endgame · Optional Sandblast sword swap',
+    clear:[
+      ['Shroud → Blade of Night','Keep the dagger loop for regular packs. Use Shadow Extraction only when marked enemies survive.'],
+      ['Eclipse → Blade of Night','Use a charged Eclipse for extended clearing. Save Sandblast for when you want its utility, since it can break Stealth.']
+    ],
+    boss:[
+      ['Sandblast → Eclipse','Charge both before the fight if possible. Activate Sandblast from your sword set so its hits can extract Impales, then start Eclipse.'],
+      ['Blade of Night','Mark the boss once with Engulfed in Darkness. Generating Darkness from the Impale setup helps sustain the Eclipse window.'],
+      ['Shadow Assault','Repeat it during Eclipse. This variant needs Impale on Shadow Assault so Sandblast has stacks to extract.'],
+      ['Shadow Extraction → Blade of Night','If Impale stacks cap and Sandblast falls behind, weave these in that order, then return to Shadow Assault.']
+    ]
   }
 };
+
+export const combatHelp = [
+  ['Shroud is on cooldown','Finish a weak enemy to reset it if there is one nearby. Against a lone boss, dodge out and wait for your next opening.'],
+  ['Shadow Extraction feels like it does nothing','Hit with Blade of Night first so the target has Engulfed in Darkness. Save Extraction for a survivor or a boss you can follow up on.'],
+  ['Eclipse is empty','Keep using the Shroud rotation. Generate Darkness through your normal setup before committing to the next burst.'],
+  ['Too many buttons','Start with Shroud and Blade of Night for clearing. For bosses, choose Ethereal Knives or Shrapnel Trap for Impales, then add the optional traps only if you want them.'],
+  ['Mana keeps running out','Look for physical attack damage leeched as mana on a ring or gloves. Check your mana flask and avoid upgrading costly gems faster than you can sustain them.']
+];

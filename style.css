@@ -86,3 +86,12 @@ footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83
 .gear-why{grid-column:1/-1}
 .gear-comparison ul{margin:6px 0;padding-left:19px}
 .gear-comparison h3{font-size:1rem}
+.combat-guide>details{border-top:1px solid var(--line)}
+.combat-guide>details>summary{font-weight:650}
+.combat-steps>section{border:1px solid var(--line);border-radius:6px;padding:12px;background:#191619}
+.combat-steps ol{margin:10px 0 0;padding-left:24px}
+.combat-steps li{padding:0 0 8px 4px}
+.combat-steps li::marker,.combat-steps strong{color:var(--gold)}
+.combat-steps li p{margin:3px 0 0;color:var(--muted)}
+.combat-steps{margin:8px 0 14px}
+.combat-help-title{margin:18px 0 6px}

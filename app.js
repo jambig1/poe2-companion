@@ -1,4 +1,4 @@
-import {acts,rotations} from './campaign.js';
+import {acts,rotations,combatHelp} from './campaign.js?v=8';
 import {createTree} from './tree.js';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
@@ -292,10 +292,18 @@ function renderGear() {
 }
 function renderCombat() {
   const suggested=state.level>=52?'late':state.level>=23?'middle':'early';
-  view.innerHTML=`<div class="panel"><h2>Combat rotations</h2><p class="muted">Choose the rotation that matches the skills you have unlocked.</p>
-    ${Object.entries(rotations).map(([key,r])=>`<details ${key===suggested?'open':''}><summary>${r.title}</summary>
-      <div class="grid">${[['Clear packs',r.clear],['Bosses and tough rares',r.boss]].map(([title,actions])=>`<div><h3>${title}</h3><ol>${actions.map(action=>`<li>${escape(action)}</li>`).join('')}</ol></div>`).join('')}</div></details>`).join('')}
-    <details><summary>Build overview from ZiggyD</summary><pre>${escape(plain(build.description))}</pre></details></div>`;
+  view.innerHTML=`<section class="panel combat-guide">
+    <h2>How to play the build</h2>
+    <p>Start with <strong>Shroud → Blade of Night</strong> for packs, or use Viper Strike until Blade of Night is available. For a boss, set up your damage first and attack during a safe opening.</p>
+    <p class="muted">The suggested rotation opens for your level. Choose an earlier setup if you haven’t equipped the skills yet.</p>
+    ${Object.entries(rotations).map(([key,rotation])=>`<details ${key===suggested?'open':''}><summary>${escape(rotation.title)}</summary>
+      <div class="grid combat-steps">${[['Clearing packs',rotation.clear],['Bosses and tough rares',rotation.boss]].map(([title,steps])=>`
+        <section><h3>${title}</h3><ol>${steps.map(([skill,when])=>`<li><strong>${escape(skill)}</strong><p>${escape(when)}</p></li>`).join('')}</ol></section>`).join('')}</div>
+    </details>`).join('')}
+    <h3 class="combat-help-title">If the rotation breaks</h3>
+    ${combatHelp.map(([title,answer])=>`<details><summary>${escape(title)}</summary><p>${escape(answer)}</p></details>`).join('')}
+    <p><a href="https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide">ZiggyD’s full build guide</a> · <a href="https://www.youtube.com/watch?v=hwgFRur4V4Q">Sandblast weapon-swap video</a></p>
+  </section>`;
 }
 function renderProgress() {
   const passive=route.filter(p=>!isAsc(p.key)), ascendancy=route.filter(p=>isAsc(p.key));
