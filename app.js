@@ -1,6 +1,7 @@
 import {acts,rotations} from './campaign.js';
 import {createTree} from './tree.js';
 import {artRows,buildArt} from './build-art.js';
+import {gearImages} from './gear-images.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -130,19 +131,52 @@ function renderGems() {
     ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support',art(s.id,'support-art'))).join('')}
     ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
 }
+const equipmentSlots = [
+  ['main','Main hand','Weapon'],['helm','Helmet','Helm1'],['off','Off hand','Offhand'],
+  ['left-ring','Ring 1','Ring1'],['chest','Body armour','BodyArmour1'],['amulet','Amulet','Amulet1'],
+  ['gloves','Gloves','Gloves1'],['belt','Belt','Belt1'],['right-ring','Ring 2','Ring2'],['boots','Boots','Boots1'],
+  ['life','Life flask','Flask1:0'],['charm1','Charm 1','Trinket1:2'],['charm2','Charm 2','Trinket1:3'],
+  ['charm3','Charm 3','Trinket1:4'],['mana','Mana flask','Flask1:1']
+];
+let weaponSet=1, selectedGear='main';
+const gearKey = g => 'gear'+g.inventory_id+g.level_interval[0]+':'+g.slot_x+':'+g.slot_y;
+function gearItem(g) {
+  const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
+  const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
+  return {title,base,notes:notes.join('\n').trim(),src:gearImages[base],key:gearKey(g),range:g.level_interval};
+}
 function renderGear() {
   const gear=build.inventory_slots.filter(atLevel);
-  const tip=state.level<10?'Prioritise a stronger base. Use Transmutation and Augmentation on a promising dagger as currency allows.'
-    :'Look for physical damage prefixes before committing currency. Consider a Regal on a strong magic dagger, quality for a good physical base and an Iron Rune for a weapon you expect to keep.';
-  view.innerHTML=`<div class="panel"><div class="heading"><h2>Equipment</h2><span class="muted">Level ${state.level}</span></div>
-    <p class="muted">${tip}</p><div class="grid">${gear.map(g=>{
-      const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
-      const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
-      return `<article class="panel"><div class="art-heading">${art(base,'gear-art')}<div><small>${escape(gearName(g.inventory_id))} · Levels ${Math.max(1,g.level_interval[0])}–${g.level_interval[1]}</small>
-      <h3>${escape(title||gearName(g.inventory_id))}</h3></div></div>
-      ${notes.join('').trim()?`<details><summary>Stat priorities and crafting notes</summary><pre>${escape(notes.join('\n').trim())}</pre></details>`:''}
-      ${checkbox('gear'+g.inventory_id+g.level_interval[0]+':'+g.slot_x+':'+g.slot_y,'Gear checked')}</article>`;
-    }).join('')||'<p>No gear recommendations in the export for this level.</p>'}</div></div>`;
+  const bySlot=new Map(gear.map(g=>[
+    /^(Flask|Trinket)/.test(g.inventory_id)?g.inventory_id+':'+g.slot_x:g.inventory_id,gearItem(g)
+  ]));
+  const slots=equipmentSlots.map(([id,label,key])=>({
+    id,label,item:bySlot.get(key==='Weapon'||key==='Offhand'?key+weaponSet:key)
+  }));
+  const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
+  const range=gear[0]?.level_interval;
+  const tip=state.level<10?'Upgrade the dagger base first. Use Transmutation and Augmentation on a promising weapon as currency allows.'
+    :'Look for physical damage prefixes. Consider a Regal on a strong magic dagger, quality on a good physical base and an Iron Rune on a weapon you expect to keep.';
+  const slotMarkup=({id,label,item})=>`<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}"
+    data-gear-slot="${id}" ${item?`data-gear-key="${escape(item.key)}"`:''} aria-pressed="${active.id===id}"
+    aria-label="${escape(label+' · '+(item?.title||'No recommendation'))}">
+    ${item?.src?`<img src="${item.src}" alt="" draggable="false">`:''}
+    <span>${escape(label)}</span><i class="gear-check" aria-hidden="true" ${item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
+  view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
+    <div><h2>Equipment</h2><p class="muted">Level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
+    <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
+    <div class="equipment-layout"><div class="equipment-frame" role="group" aria-label="Equipment slots">
+      <div class="equipment-body">${slots.slice(0,10).map(slotMarkup).join('')}</div>
+      <div class="equipment-belt">${slots.slice(10).map(slotMarkup).join('')}</div>
+    </div><div class="equipment-notes">
+      <article class="panel equipped-detail" aria-live="polite" aria-label="Selected equipment">
+        <p class="eyebrow">${escape(active.label)}</p>
+        ${active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
+          ${checkbox(active.item.key,'Gear checked')}
+          ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
+          :'<h3>No recommendation</h3><p class="muted">ZiggyD’s export leaves this slot empty at the selected level.</p>'}
+      </article><article class="panel"><h3>Crafting priorities</h3><p class="muted">${tip}</p></article>
+    </div></div></div>`;
 }
 function renderCombat() {
   const suggested=state.level>=52?'late':state.level>=23?'middle':'early';
@@ -188,7 +222,14 @@ function switchScene(value) {
 view.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if (!b) return;
-  const {act,scene,node,action}=b.dataset;
+  const {act,scene,node,action,gearSlot,weaponSet:targetSet}=b.dataset;
+  if (gearSlot || targetSet) {
+    if (gearSlot) selectedGear=gearSlot;
+    else {weaponSet=Number(targetSet);selectedGear='main';}
+    renderGear();
+    view.querySelector(gearSlot?`[data-gear-slot="${gearSlot}"]`:`[data-weapon-set="${targetSet}"]`)?.focus({preventScroll:true});
+    return;
+  }
   if (act!==undefined) {state.act=Number(act);save();renderCampaign();return;}
   if (scene) {switchScene(scene==='asc');return;}
   if (node) {selected=node;syncTree();tree.focus(node);$('#tree-details').scrollIntoView({block:'nearest'});return;}
@@ -215,7 +256,11 @@ view.addEventListener('change',e=>{
   if (state.tab==='Campaign') {
     renderCampaign();
     view.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true});
-  } else e.target.closest('label').classList.toggle('done',e.target.checked);
+  } else {
+    e.target.closest('label').classList.toggle('done',e.target.checked);
+    const badge=[...view.querySelectorAll('[data-gear-key]')].find(button=>button.dataset.gearKey===key)?.querySelector('.gear-check');
+    if (badge) badge.hidden=!e.target.checked;
+  }
 });
 function setLevel(value) {
   state.level=Math.max(1,Math.min(100,value));
