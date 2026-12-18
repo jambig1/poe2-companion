@@ -1,3 +1,4 @@
+import {guideCatalogue} from './catalogue.js?v=9';
 import {acts,rotations,combatHelp} from './campaign.js?v=8';
 import {createTree} from './tree.js';
 import {artRows,buildArt} from './build-art.js';
@@ -7,7 +8,7 @@ const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain = value => String(value||'').replace(/<[^>]*>/g,'').replace(/[{}]/g,'').replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g,(_,key,label)=>label||key);
 const storageKey = 'dagger-v2';
-const tabs = ['Tree','Campaign','Gems','Gear','Combat','Progress'];
+const tabs = ['Builds','Tree','Campaign','Gems','Gear','Combat','Progress'];
 const view = $('#view');
 const level = $('#level');
 
@@ -18,7 +19,7 @@ catch {storageOK = false;}
 const migratedTabs = ['Tree','Gems','Gear','Combat'];
 const state = {
   level: Math.min(100,Math.max(1,Number(prefs.level)||1)),
-  tab: tabs.includes(prefs.tab) ? prefs.tab : migratedTabs[prefs.tab] || 'Tree',
+  tab: tabs.includes(prefs.tab) ? prefs.tab : migratedTabs[prefs.tab] || 'Builds',
   ownedGear: prefs.ownedGear && typeof prefs.ownedGear==='object' && !Array.isArray(prefs.ownedGear) ? prefs.ownedGear : {},
   done: prefs.done && typeof prefs.done==='object' ? prefs.done : {},
   act: Math.min(5,Math.max(0,Number(prefs.act)||0))
@@ -314,13 +315,26 @@ function renderProgress() {
     <p class="muted">Progress is stored on this device. On iPhone and iPad, open the site in Safari and choose Share → Add to Home Screen.</p>
     <button data-action="reset">Reset saved progress</button></div>`;
 }
+let buildClass='';
+function renderBuilds() {
+  const classes=Object.keys(guideCatalogue);
+  const visible=buildClass ? [buildClass] : classes;
+  view.innerHTML=`<section class="panel build-library">
+    <h2>Build library</h2>
+    <label>Class <select id="build-class"><option value="">All classes</option>${classes.map(name=>`<option ${name===buildClass?'selected':''}>${name}</option>`).join('')}</select></label>
+    ${visible.map(name=>`<section class="build-class"><h3>${name}</h3><div class="grid">${guideCatalogue[name].map(([title,coverage,url,author,tracked,endgame])=>`
+      <article class="panel"><h4>${escape(title)}</h4><p class="muted">${coverage} · ${escape(author)}</p>
+        <div class="controls">${tracked?'<button type="button" class="primary" data-open-character>Open my tracker</button>':''}<a href="${url}">${tracked?'Original guide':'External guide'}</a>${endgame?`<a href="${endgame}">Endgame guide</a>`:''}</div>
+      </article>`).join('')}</div></section>`).join('')}
+  </section>`;
+}
 function render() {
   tree?.destroy();tree=null;
   for (const button of $('#nav').querySelectorAll('button')) {
     if (button.dataset.tab===state.tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
-  ({Tree:renderTree,Campaign:renderCampaign,Gems:renderGems,Gear:renderGear,Combat:renderCombat,Progress:renderProgress}[state.tab])();
+  ({Builds:renderBuilds,Tree:renderTree,Campaign:renderCampaign,Gems:renderGems,Gear:renderGear,Combat:renderCombat,Progress:renderProgress}[state.tab])();
 }
 function allocate(id,value) {
   if (value) state.done[id]=true;
@@ -342,6 +356,10 @@ function switchScene(value) {
 view.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if (!b) return;
+  if (b.hasAttribute('data-open-character')) {
+    state.tab='Tree';save();render();
+    return;
+  }
   const {act,scene,node,action,gearSlot,weaponSet:targetSet,gearView:targetView}=b.dataset;
   if (b.dataset.compareSlot) {
     gearView='targets';gearStage='auto';weaponSet=1;selectedGear=b.dataset.compareSlot;
@@ -402,6 +420,11 @@ view.addEventListener('submit',e=>{
   if (storageOK) $('#status').textContent='Item saved on this device.';
 });
 view.addEventListener('change',e=>{
+  if (e.target.id==='build-class') {
+    buildClass=e.target.value;renderBuilds();
+    view.querySelector('#build-class').focus();
+    return;
+  }
   if (!e.target.matches('[data-key]')) return;
   const {key}=e.target.dataset;
   if (/^p\d+$/.test(key)) {

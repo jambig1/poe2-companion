@@ -95,3 +95,7 @@ footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83
 .combat-steps li p{margin:3px 0 0;color:var(--muted)}
 .combat-steps{margin:8px 0 14px}
 .combat-help-title{margin:18px 0 6px}
+.build-library>label{display:flex;align-items:center;gap:8px;margin-top:12px}
+.build-class{margin-top:18px}
+.build-class h4{margin:0;font-size:1rem;color:var(--gold)}
+.build-class .controls a{display:inline-flex;align-items:center;min-height:44px}
