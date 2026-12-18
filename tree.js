@@ -95,7 +95,7 @@ export function createTree(canvas, data, onSelect) {
     ctx.translate(x,y);ctx.scale(zoom,zoom);
     const start = data.nodes[scene ? '5162' : '44683'];
     ctx.globalAlpha = scene ? .67 : .78;
-    sprite('background-shadow','classShadow:Class'+(scene ? 1 : 0),start.x,start.y);
+    if (data.showShadowArt!==false) sprite('background-shadow','classShadow:Class'+(scene ? 1 : 0),start.x,start.y);
     ctx.globalAlpha = 1;
     const {network,route} = paths[Number(scene)];
     ctx.strokeStyle = '#695e50';ctx.lineWidth = Math.max(3,.75/zoom);ctx.stroke(network);

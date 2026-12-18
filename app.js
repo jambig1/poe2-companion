@@ -1,13 +1,14 @@
-import {guideCatalogue} from './catalogue.js?v=9';
+import {guideCatalogue} from './catalogue.js?v=10';
 import {acts,rotations,combatHelp} from './campaign.js?v=8';
-import {createTree} from './tree.js';
+import {createTree} from './tree.js?v=10';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain = value => String(value||'').replace(/<[^>]*>/g,'').replace(/[{}]/g,'').replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g,(_,key,label)=>label||key);
-const storageKey = 'dagger-v2';
+const isDeadeye = new URLSearchParams(location.search).get('build')==='deadeye';
+const storageKey = isDeadeye?'deadeye-v1':'dagger-v2';
 const tabs = ['Builds','Tree','Campaign','Gems','Gear','Combat','Progress'];
 const view = $('#view');
 const level = $('#level');
@@ -35,7 +36,11 @@ const getJSON = async url => {
   if (!response.ok) throw new Error('Could not load '+url);
   return response.json();
 };
-const atLevel = ({level_interval:[first,last]}) => first<=state.level && last>=state.level;
+const atLevel = entry => {
+  if (isDeadeye) return entry.act===Math.min(state.act,4);
+  const [first,last]=entry.level_interval;
+  return first<=state.level && last>=state.level;
+};
 const markKey = step => 'p'+step;
 const complete = ({step}) => Boolean(state.done[markKey(step)]);
 const isAsc = key => Boolean(data?.nodes[key]?.asc || (!data && key?.startsWith('Ascendancy')));
@@ -71,8 +76,8 @@ function syncTree(snap=false, animate=true) {
   const allNext=nextGlobal();
   const sceneSteps=sceneRoute();
   const count=sceneSteps.filter(complete).length;
-  $('#tree-top').innerHTML=`<div class="heading"><div><p class="eyebrow">${asc?'Assassin Ascendancy':'Shadow passive tree'}</p><h2>${next?escape(allocationName(next)):'Route complete'}</h2></div><div class="controls">${next?'<button class="primary" data-action="mark-next">Mark allocated</button>':''}<button data-action="next-world">Next in build</button></div></div>
-  <p class="muted">${next?`Step ${next.step} of ${route.length} · `:''}${count}/${sceneSteps.length} ${asc?'Ascendancy':'passive'} points allocated${allNext&&next!==allNext?` · Next in export order is step ${allNext.step}`:''}</p>`;
+  $('#tree-top').innerHTML=`<div class="heading"><div><p class="eyebrow">${asc?(isDeadeye?'Deadeye Ascendancy':'Assassin Ascendancy'):(isDeadeye?'Ranger passive tree':'Shadow passive tree')}</p><h2>${next?escape(allocationName(next)):'Route complete'}</h2></div><div class="controls">${next?'<button class="primary" data-action="mark-next">Mark allocated</button>':''}<button data-action="next-world">Next in build</button></div></div>
+  <p class="muted">${next?(isDeadeye?`Planner milestone ${next.export.group} · `:`Step ${next.step} of ${route.length} · `):''}${count}/${sceneSteps.length} ${asc?'Ascendancy':'passive'} points allocated${allNext&&next!==allNext?` · Next unchecked entry is ${allNext.step}`:''}</p>`;
   for (const button of view.querySelectorAll('[data-scene]')) button.setAttribute('aria-pressed',String((button.dataset.scene==='asc')===asc));
   $('#sequence-list').innerHTML=sceneSteps.map(p=>`<div class="row"><div class="grow">${checkbox(markKey(p.step),p.step+'. '+allocationName(p))}</div><button data-node="${p.key}" aria-label="Show step ${p.step} on the tree">Show</button></div>`).join('');
   showDetails();
@@ -107,7 +112,8 @@ function renderTree() {
     <div class="legend"><span class="gold">Recommended</span><span class="done">Allocated</span><span class="next-dot">Next point</span><small>Drag to pan · Pinch to zoom</small></div>
     <div class="viewport"><canvas id="tree" tabindex="0" aria-label="Passive skill tree. Pan with arrow keys and zoom with plus or minus. The allocation list provides keyboard access to recommended nodes."></canvas></div>
     <div id="tree-details" class="tree-details" aria-live="polite"></div>
-    <details id="sequence" ${sequenceOpen?'open':''}><summary>Allocation steps</summary><div id="sequence-list"></div></details>
+    <details id="sequence" ${sequenceOpen?'open':''}><summary>${isDeadeye?'Planner milestones':'Allocation steps'}</summary><div id="sequence-list"></div></details>
+    ${isDeadeye?'<p class="muted">Havoc’s Damage First variant groups points into milestones. The highlighted node is the next unchecked entry in that group.</p>':''}
     <small>Game geometry, artwork and bonuses from GGG’s 1.0.0 preview export.</small></div>`;
   $('#sequence').ontoggle=e=>{sequenceOpen=e.target.open;};
   tree=createTree($('#tree'),data,key=>{
@@ -125,10 +131,11 @@ function renderCampaign() {
     ${tasks.map(([task,location],i)=>checkbox(actKey(state.act,i),task,location)).join('')}
     <p><a href="https://waypost.gg/poe-2/campaign">Campaign reference</a> · <a href="https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/">Permanent rewards</a></p></div>`;
 }
+const rangerAct = () => `<label>Campaign act <select data-ranger-act>${acts.map((_,i)=>`<option value="${i}" ${i===state.act?'selected':''}>Act ${i+1}</option>`).join('')}</select></label>`;
 function renderGems() {
   const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
   const range=gems[0]?.level_interval;
-  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Character level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
+  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2>${isDeadeye?rangerAct():''}<span class="muted">Character level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
     <div class="grid">${gems.map(g=>`<article class="panel"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3></div>${checkbox('gem'+g.id,'Skill ready')}
     ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support',art(s.id,'support-art'))).join('')}
     ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
@@ -222,7 +229,7 @@ function nextGearCheck(level) {
 function renderGearComparison({label,item,owned},stage,weaponSet) {
   const utility=!item&&stage.id==='endgame'&&label==='Main hand'&&weaponSet===2;
   const priority=item?.notes.split(/\r?\n/).filter(line=>/^\s*\d+\.\s+/.test(line)).slice(0,3);
-  const reason=utility ? 'Sandblast extracts Impales. Choose the sword for utility and sustain.' : compareReasons[item?.type];
+  const reason=utility ? 'Sandblast extracts Impales. Choose the sword for utility and sustain.' : isDeadeye&&['Weapon','Offhand'].includes(item?.type)?'Compare damage and useful bow modifiers. Check attack speed when upgrading your bow.':compareReasons[item?.type];
   return `<div class="gear-comparison" aria-label="Gear comparison">
     <section><h3>Your item</h3>${owned?`<p><strong>${escape(owned.title)}</strong>${owned.base&&owned.base!==owned.title?`<br><small>${escape(owned.base)}</small>`:''}</p>${owned.notes?`<pre>${escape(owned.notes)}</pre>`:'<p class="muted">Add modifiers to make the comparison easier.</p>'}`:'<p class="muted">No item saved in this slot.</p>'}
       <button type="button" data-gear-view="owned">${owned?'Edit my item':'Add my item'}</button></section>
@@ -236,7 +243,7 @@ function renderGear() {
   const currentStage=automaticGearStage(state.level);
   const preview=!showOwned && gearStage!=='auto';
   const stage=preview ? gearStages.find(stage=>stage.id===gearStage) : currentStage;
-  const targetLevel=preview ? stage.level : state.level;
+  const targetLevel=isDeadeye?Number(state.act>=2):preview?stage.level:state.level;
   const gear=build.inventory_slots.filter(({level_interval:[first,last]})=>first<=targetLevel&&last>=targetLevel);
   const bySlot=new Map(gear.map(g=>[
     /^(Flask|Trinket)/.test(g.inventory_id)?g.inventory_id+':'+g.slot_x:g.inventory_id,gearItem(g)
@@ -246,7 +253,7 @@ function renderGear() {
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
   const range=gear[0]?.level_interval;
-  const nextCheck=nextGearCheck(state.level);
+  const nextCheck=isDeadeye?{slot:'main',title:'Compare your bow first',text:'Check the damage and attack speed before swapping. Havoc recommends crafting a Dualstring Bow around level 28.'}:nextGearCheck(state.level);
   const gearForm=`<form id="owned-gear-form" class="gear-form">
     <label>Item name<input name="name" maxlength="100" required placeholder="e.g. Gloom Fang" value="${escape(active.owned?.title||'')}"></label>
     <label>Item base <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" placeholder="e.g. ${escape(active.item?.base||'Iron Ring')}" value="${escape(active.owned?.base||'')}"></label>
@@ -263,11 +270,11 @@ function renderGear() {
     <span>${escape(showOwned&&item&&!item.src?item.title:label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
   };
   view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
-    <div><h2>Equipment</h2><p class="muted">Character level ${state.level}${!preview&&range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
+    <div><h2>Equipment</h2>${isDeadeye?rangerAct():''}<p class="muted">Character level ${state.level}${!isDeadeye&&!preview&&range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</p></div>
     <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
     <div class="controls gear-modes" aria-label="Gear view"><button data-gear-view="targets" aria-pressed="${!showOwned}">Build targets</button><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button></div>
     ${showOwned?'':`<section class="panel gear-next"><div><p class="eyebrow">What to check next</p><h3>${nextCheck.title}</h3><p class="muted">${nextCheck.text}</p></div><button type="button" data-compare-slot="${nextCheck.slot}">Compare this slot</button></section>`}
-    ${showOwned?'':`<section class="panel gear-plan" aria-label="Gear progression">
+    ${isDeadeye||showOwned?'':`<section class="panel gear-plan" aria-label="Gear progression">
       <div class="controls" aria-label="Target stage"><button data-gear-stage="auto" aria-pressed="${gearStage==='auto'}">My level</button>${gearStages.map(entry=>`<button data-gear-stage="${entry.id}" aria-pressed="${gearStage===entry.id}">${entry.label}</button>`).join('')}</div>
       <h3>${stage.title}</h3>${stage.id==='endgame'?'<p class="muted">The slots below show the early-map bases from ZiggyD’s export. Use the upgrades here to take them further.</p>':''}
       <dl>${stage.priorities.map(([label,tip])=>`<div><dt>${label}</dt><dd>${tip}</dd></div>`).join('')}</dl>
@@ -287,11 +294,18 @@ function renderGear() {
           ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
           :stage.id==='endgame'&&active.id==='main'&&weaponSet===2
             ?'<h3>Optional Sandblast sword</h3><p>Check trade for Elysium, or look for a rare Gothic or Vampiric Sword with sustain mods. The levelling export leaves this slot empty.</p>'
-            :'<h3>No recommendation</h3><p class="muted">ZiggyD’s export leaves this slot empty for this stage.</p>'}
+            :'<h3>No recommendation</h3><p class="muted">The source leaves this slot empty for this stage.</p>'}
       </article>
     </div></div></div>`;
 }
 function renderCombat() {
+  if (isDeadeye) {
+    view.innerHTML=`<section class="panel combat-guide"><h2>How to play Lightning Arrow</h2>
+      <p>Use Lightning Arrow for packs. Against a boss, place Lightning Rods close to the target before firing Lightning Arrow into them.</p>
+      ${build.rotations.map((r,i)=>`<details ${i<2?'open':''}><summary>${escape(r.title)}</summary><ol>${r.steps.map(step=>`<li><strong>${step.skills.map(id=>escape(gemName(id))).join(' → ')}</strong>${step.cue?`<p>${escape(step.cue==='Spam LA into LR/TS'?'Fire Lightning Arrow repeatedly into Lightning Rod and Tornado Shot.':step.cue==='Fire LA into Rods'?'Fire Lightning Arrow into the rods.':step.cue)}</p>`:''}</li>`).join('')}</ol></details>`).join('')}
+      <p class="muted">Use the basic boss setup until you have the gems used by the advanced rotations.</p><p><a href="${build.source.url}">Havoc’s full guide</a></p></section>`;
+    return;
+  }
   const suggested=state.level>=52?'late':state.level>=23?'middle':'early';
   view.innerHTML=`<section class="panel combat-guide">
     <h2>How to play the build</h2>
@@ -324,7 +338,7 @@ function renderBuilds() {
     <label>Class <select id="build-class"><option value="">All classes</option>${classes.map(name=>`<option ${name===buildClass?'selected':''}>${name}</option>`).join('')}</select></label>
     ${visible.map(name=>`<section class="build-class"><h3>${name}</h3><div class="grid">${guideCatalogue[name].map(([title,coverage,url,author,tracked,endgame])=>`
       <article class="panel"><h4>${escape(title)}</h4><p class="muted">${coverage} · ${escape(author)}</p>
-        <div class="controls">${tracked?'<button type="button" class="primary" data-open-character>Open my tracker</button>':''}<a href="${url}">${tracked?'Original guide':'External guide'}</a>${endgame?`<a href="${endgame}">Endgame guide</a>`:''}</div>
+        <div class="controls">${tracked?'<button type="button" class="primary" data-open-character="'+(tracked===true?'shadow':tracked)+'">Open my tracker</button>':''}<a href="${url}">${tracked?'Original guide':'External guide'}</a>${endgame?`<a href="${endgame}">Endgame guide</a>`:''}</div>
       </article>`).join('')}</div></section>`).join('')}
   </section>`;
 }
@@ -357,6 +371,11 @@ view.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if (!b) return;
   if (b.hasAttribute('data-open-character')) {
+    const target=b.dataset.openCharacter==='deadeye';
+    if (target!==isDeadeye) {
+      location.href=target?'./?build=deadeye#tree':'./#tree';
+      return;
+    }
     state.tab='Tree';save();render();
     return;
   }
@@ -420,6 +439,11 @@ view.addEventListener('submit',e=>{
   if (storageOK) $('#status').textContent='Item saved on this device.';
 });
 view.addEventListener('change',e=>{
+  if (e.target.hasAttribute('data-ranger-act')) {
+    state.act=Number(e.target.value);save();render();
+    view.querySelector('[data-ranger-act]').focus();
+    return;
+  }
   if (e.target.id==='build-class') {
     buildClass=e.target.value;renderBuilds();
     view.querySelector('#build-class').focus();
@@ -459,10 +483,27 @@ function migrateGear() {
   for (const key of Object.keys(state.done)) if (key.startsWith('gear')&&!key.includes(':')) delete state.done[key];
 }
 async function boot() {
-  const files=await Promise.allSettled([getJSON('./build.json'),getJSON('./assets/tree.json')]);
+  const files=await Promise.allSettled([getJSON(isDeadeye?'./deadeye.json':'./build.json'),getJSON('./assets/tree.json')]);
   if (files[0].status!=='fulfilled') throw files[0].reason;
   build=files[0].value;
   data=files[1].status==='fulfilled' ? files[1].value : null;
+  if (isDeadeye) {
+    document.title='Lightning Arrow Deadeye · PoE II Companion';
+    $('.masthead h1').textContent=build.name;
+    $('.masthead .eyebrow').textContent='Path of Exile II · Havoc’s build';
+    $('.masthead h1 + p').textContent='Ranger levelling companion';
+    const source=$('footer a');
+    source.href=build.source.url;source.textContent='Havoc on Maxroll';
+    if (data) {
+      const nodes=Object.fromEntries(Object.entries(data.nodes).filter(([,node])=>!node.asc));
+      const edges=data.edges.filter(([from,to])=>nodes[from]&&nodes[to]);
+      data={...data,nodes:{...nodes,...build.tree.nodes},edges:[...edges,...build.tree.edges],order:build.tree.order,showShadowArt:false};
+    }
+  }
+  if (location.hash==='#tree') {
+    state.tab='Tree';
+    history.replaceState(null,'',location.pathname+location.search);
+  }
   const lookup=new Map(data?.order.map(p=>[p.step,p.key]));
   route=build.passives.map(entry=>{
     const step=Number(entry.additional_text.match(/Allocation Step #(\d+)/)?.[1]);

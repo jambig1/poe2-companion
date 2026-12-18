@@ -16,7 +16,7 @@ export const guideCatalogue = {
     ['Permafrost Witchhunter','Build guide','https://mobalytics.gg/poe-2/builds/pohx-shatter-tactician','Pohx']
   ],
   Ranger:[
-    ['Lightning Arrow Deadeye','Levelling','https://mobalytics.gg/poe-2/builds/p4wnyhof-ranger-levelling','P4wnyhof'],
+    ['Lightning Arrow Deadeye','Levelling','https://maxroll.gg/poe2/build-guides/lightning-arrow-deadeye-leveling-build-guide','Havoc','deadeye'],
     ['Ice Shot Deadeye','Build overview','https://poe2.mgn.gg/ranger-builds-for-1-0','MGN'],
     ['Poison Bow Pathfinder','Build overview','https://poe2.mgn.gg/ranger-builds-for-1-0','MGN']
   ],
