@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--ink:#eee5d6;--muted:#bdb2a3;--gold:#e3bc7a;--green:#91cba9;--line:#4b4034;--surface:#211e1c;background:#141314;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at top,#312522,#141314 48rem)}
-main{max-width:1260px;margin:auto;padding:clamp(12px,3vw,32px);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+main{max-width:1260px;margin:auto;padding:clamp(12px,3vw,32px);padding-top:max(clamp(12px,3vw,32px),env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Georgia,serif;line-height:1.12;margin:0;color:#f3dbb2}
 h1{font-size:clamp(1.9rem,4.4vw,3.4rem);letter-spacing:-.045em;text-shadow:0 3px 25px #000}
 h2{font-size:clamp(1.5rem,3vw,2.1rem)}
@@ -130,3 +130,7 @@ footer{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.83
 .import-note{min-height:1.5em;color:var(--green)}
 .import-note.error{color:#e59a84}
 code{font-size:.92em;color:var(--gold)}
+dialog{max-width:min(92vw,460px);padding:18px 20px;border:1px solid #9e7c4f;border-radius:8px;background:#211e1c;color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog p{margin:0 0 14px}
+dialog .controls{justify-content:flex-end}

@@ -8,9 +8,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <title>PoE II Companion</title>
-<script type="module" src="app.js?v=12"></script>
+<meta name="claude:search" content="A Path of Exile 2 levelling companion that follows one build at a time, like a simpler personal Maxroll. It shows the next passive points on an interactive skill tree, gem changes by level, gear targets, a campaign checklist and play notes. Import any build from a Maxroll Build Planner export file. Dark gothic game styling with class artwork.">
+<script type="module" src="app.js?v=13"></script>
 </head>
 <body>
 <main>
@@ -21,7 +22,8 @@
 <nav id="nav" aria-label="Companion sections"></nav>
 <div id="status" role="status"></div>
 <section id="view" aria-label="Current section"><p>Loading the companion…</p></section>
-<footer><a href="#">Full guide</a><a href="https://github.com/grindinggear/poe2-skilltree-export/tree/73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18">Official tree export</a><span>Unofficial companion · Game artwork © Grinding Gear Games</span></footer>
+<footer><a id="guide-link" href="#">Full guide</a><a href="https://github.com/grindinggear/poe2-skilltree-export/tree/73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18">Official tree export</a><span>Unofficial companion · Game artwork © Grinding Gear Games</span></footer>
 </main>
+<dialog id="ask"><form method="dialog"><p></p><div class="controls"><button value="cancel">Cancel</button><button value="ok" class="primary">Continue</button></div></form></dialog>
 </body>
 </html>

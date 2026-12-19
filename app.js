@@ -1,7 +1,7 @@
-import {acts} from './campaign.js?v=12';
-import {guideExtras} from './extras.js?v=12';
-import {createTree} from './tree.js?v=12';
-import {parseBuildFile,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=12';
+import {acts} from './campaign.js?v=13';
+import {guideExtras} from './extras.js?v=13';
+import {createTree} from './tree.js?v=13';
+import {parseBuildFile,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=13';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
 
@@ -19,6 +19,19 @@ const readStorage = key => {
   try { return JSON.parse(localStorage.getItem(key)||'null'); }
   catch { storageOK=false; return null; }
 };
+const writeStorage = (key,value) => {
+  try { value===null ? localStorage.removeItem(key) : localStorage.setItem(key,JSON.stringify(value)); return true; }
+  catch { storageOK=false; return false; }
+};
+// In-page replacement for confirm(), which embedded and sandboxed viewers block.
+function ask(message, ok='Continue') {
+  const dialog=$('#ask');
+  dialog.querySelector('p').textContent=message;
+  dialog.querySelector('[value=ok]').textContent=ok;
+  dialog.returnValue='';
+  dialog.showModal();
+  return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='ok'),{once:true}));
+}
 let storageKey, state;
 let build, extras, tree, data, route, steps, treeView, selected, asc = false, sequenceOpen = false, importNote = '';
 function loadState() {
@@ -394,7 +407,7 @@ function renderBuild() {
   const taskCount=acts.reduce((sum,[,tasks],i)=>sum+actDone(i,tasks),0);
   const taskTotal=acts.reduce((sum,[,tasks])=>sum+tasks.length,0);
   const metrics=[['Campaign',taskCount,taskTotal],['Passive tree',passive.filter(complete).length,passive.length],['Ascendancy',ascendancy.filter(complete).length,ascendancy.length]];
-  const imported=Boolean(readStorage(activeBuildKey));
+  const imported=build.link!==bundledLink;
   view.innerHTML=`<section class="panel build-current"><p class="eyebrow">Current build</p>
       <h2>${escape(extras?.title||build.name)}</h2>
       <p class="muted">${escape(ascName())} · ${escape(build.className)}${build.author?' · by '+escape(build.author):''}${imported?'':' · included with the app'}</p>
@@ -417,7 +430,6 @@ function renderBuild() {
     <section class="panel"><h2>On this device</h2>
       <p class="muted">Progress is stored in this browser. On iPhone and iPad, open the site in Safari and choose Share → Add to Home Screen.</p>
       <button data-action="reset">Reset progress for this build</button></section>`;
-  importNote='';
 }
 async function importBuild(text) {
   const note=view.querySelector('#import-note');
@@ -429,11 +441,10 @@ async function importBuild(text) {
   }
   const matched=tree ? passiveRoute(parsed,tree) : {route:parsed.passives,missing:[]};
   const summary=`${parsed.name}${parsed.author?' by '+parsed.author:''}: ${ascendancyName(parsed,tree)}, ${matched.route.length} passive points, ${parsed.skills.length} skills, ${parsed.inventory_slots.length} gear targets.`;
-  if (!confirm(`Switch to ${summary}\n\nYour progress on the current build stays saved.`)) return;
-  try { localStorage.setItem(activeBuildKey,JSON.stringify(parsed)); }
-  catch { note.textContent='The build couldn’t be saved. Browser storage may be full or turned off.';note.classList.add('error');return; }
-  sessionStorage.setItem('import-note',`Imported ${summary}${matched.missing.length?` ${matched.missing.length} passive IDs didn’t match the tree and were skipped.`:''}`);
-  location.reload();
+  if (!await ask(`Switch to ${summary} Your progress on the current build stays saved.`,'Switch build')) return;
+  const stored=writeStorage(activeBuildKey,parsed);
+  importNote=escape(`Imported ${summary}${matched.missing.length?` ${matched.missing.length} passive IDs didn’t match the tree and were skipped.`:''}${stored?'':' Browser storage is off, so this build lasts until you close the page.'}`);
+  useBuild(parsed,true);
 }
 
 /* ---------- Shell ---------- */
@@ -473,8 +484,13 @@ view.addEventListener('click',e=>{
     return;
   }
   if (action==='import-paste') {importBuild(view.querySelector('#build-paste').value);return;}
-  if (action==='restore-bundled' && confirm('Go back to ZiggyD’s Dagger Shadow? The imported build’s progress stays saved.')) {
-    localStorage.removeItem(activeBuildKey);location.reload();return;
+  if (action==='restore-bundled') {
+    ask('Go back to ZiggyD’s Dagger Shadow? The imported build’s progress stays saved.','Go back').then(async yes=>{
+      if (!yes) return;
+      writeStorage(activeBuildKey,null);
+      useBuild(parseBuildFile(JSON.stringify(await getJSON('./build.json'))),true);
+    });
+    return;
   }
   if (b.dataset.compareSlot) {
     if (state.tab!=='Gear') {state.tab='Gear';save();render();}
@@ -499,8 +515,9 @@ view.addEventListener('click',e=>{
     } else view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
     return;
   }
-  if (action==='remove-gear' && confirm('Remove the saved item from this slot?')) {
-    delete state.ownedGear[ownedSlot(selectedGear)];save();renderGear();return;
+  if (action==='remove-gear') {
+    ask('Remove the saved item from this slot?','Remove').then(yes=>{if (yes) {delete state.ownedGear[ownedSlot(selectedGear)];save();renderGear();}});
+    return;
   }
   if (gearSlot || targetSet) {
     if (gearSlot) selectedGear=gearSlot;
@@ -512,8 +529,11 @@ view.addEventListener('click',e=>{
   if (act!==undefined) {state.act=Number(act);save();renderCampaign();return;}
   if (scene) {switchScene(scene==='asc');return;}
   if (node) {selected=node;syncTree();treeView.focus(node);$('#tree-details').scrollIntoView({block:'nearest'});return;}
-  if (action==='reset' && confirm('Reset every saved checkbox for this build and return to character level 1?')) {
-    state.done={};state.act=0;state.ownedGear={};setLevel(1);render();return;
+  if (action==='reset') {
+    ask('Reset every saved checkbox for this build and return to character level 1?','Reset').then(yes=>{
+      if (yes) {state.done={};state.act=0;state.ownedGear={};setLevel(1);render();}
+    });
+    return;
   }
   if (!treeView) return;
   if (action==='mark-next' && sceneNext()) allocate(markKey(sceneNext().step),true);
@@ -582,42 +602,46 @@ function dressShell() {
   $('.masthead .eyebrow').textContent='Path of Exile II'+((extras?.author||build.author)?` · ${extras?.author||build.author}’s build`:'');
   $('.masthead h1 + p').textContent=`${ascName()} levelling companion`;
   document.documentElement.style.setProperty('--class-art',`url(assets/class-${build.className.toLowerCase()}.webp)`);
-  const source=$('footer a');
-  if (guideLink()) {source.href=guideLink();source.textContent='Full guide';}
-  else source.remove();
+  const source=$('#guide-link');
+  source.hidden=!guideLink();
+  if (guideLink()) source.href=guideLink();
+}
+// Set the app up for a build: on start, after an import, or going back.
+function useBuild(next, switching=false) {
+  build=next;
+  extras=guideExtras[build.link]||null;
+  loadState();
+  if (switching) state.tab='Build';
+  route=tree ? passiveRoute(build,tree).route : [];
+  data=tree ? {...treeForBuild(build,tree),order:route.map(({step,key})=>({step,key}))} : null;
+  steps=new Map(route.map(p=>[p.key,p]));
+  asc=false;selected=undefined;weaponSet=1;selectedGear='main';gearView='targets';
+  dressShell();
+  migrateGear();
+  setLevel(state.level);
+  render();
+  if (switching) window.scrollTo({top:0});
 }
 async function boot() {
   const stored=readStorage(activeBuildKey);
   const [file,treeFile]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json')]);
   if (file.status!=='fulfilled') throw file.reason;
-  build=stored||parseBuildFile(JSON.stringify(file.value));
   tree=treeFile.status==='fulfilled' ? treeFile.value : null;
-  extras=guideExtras[build.link]||null;
-  importNote=escape(sessionStorage.getItem('import-note')||'');
-  sessionStorage.removeItem('import-note');
-  loadState();
-  if (importNote) state.tab='Build';
-  if (tree) {
-    route=passiveRoute(build,tree).route;
-    data={...treeForBuild(build,tree),order:route.map(({step,key})=>({step,key}))};
-  } else route=[];
-  steps=new Map(route.map(p=>[p.key,p]));
-  dressShell();
-  migrateGear();
   for (let i=1;i<=100;i++) level.add(new Option(i,i));
   $('#nav').innerHTML=tabs.map(tab=>`<button data-tab="${tab}">${tab}</button>`).join('');
   $('#nav').onclick=e=>{
     const tab=e.target.closest('button')?.dataset.tab;
-    if (tab && tab!==state.tab) {state.tab=tab;save();render();}
+    if (tab && tab!==state.tab) {state.tab=tab;importNote='';save();render();}
   };
   level.onchange=e=>setLevel(Number(e.target.value));
   $('#level-down').onclick=()=>setLevel(state.level-1);
   $('#level-up').onclick=()=>setLevel(state.level+1);
-  setLevel(state.level);
-  if (!['Now','Gems','Gear','Guide','Build'].includes(state.tab)) render();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline install unavailable',error));
+  useBuild(stored||parseBuildFile(JSON.stringify(file.value)));
+  // Offline install only on the standalone site; embedded viewers block service workers.
+  if ('serviceWorker' in navigator && window.top===window) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 boot().catch(error=>{
-  view.innerHTML=`<div class="panel"><h2>Companion unavailable</h2><p>Reload to retry loading the build.</p>${readStorage(activeBuildKey)?'<button type="button" onclick="localStorage.removeItem(\'active-build\');location.reload()">Go back to the included build</button>':''}</div>`;
+  writeStorage(activeBuildKey,null);
+  view.innerHTML='<div class="panel"><h2>Companion unavailable</h2><p>Reload to retry. If you had imported a build, the app will start with the included build instead.</p></div>';
   console.error(error);
 });

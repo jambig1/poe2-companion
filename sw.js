@@ -1,7 +1,7 @@
-const cacheName = 'poe2-companion-12';
+const cacheName = 'poe2-companion-13';
 // Core files are cached on install. Class artwork and other assets are
 // cached the first time they are used, so only the active class is stored.
-const files = ['./','./index.html','./style.css?v=12','./app.js?v=12','./tree.js?v=12','./build-file.js?v=12','./extras.js?v=12','./campaign.js?v=12',
+const files = ['./','./index.html','./style.css?v=13','./app.js?v=13','./tree.js?v=13','./build-file.js?v=13','./extras.js?v=13','./campaign.js?v=13',
   './build-art.js','./gear-images.js','./build.json','./manifest.webmanifest', ...[
   'tree.json','build-art.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
 ].map(file => './assets/' + file)];
