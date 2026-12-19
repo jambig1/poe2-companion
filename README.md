@@ -8,8 +8,8 @@ The **Now** tab is the in-game view. It shows your next passive points, what cha
 
 ## Switching builds
 
-1. On a Maxroll build guide, choose **Export Build Planner (GGG)**. It downloads a `.build` file, the game’s Build Planner format. poe.ninja character pages export the same file.
-2. In the app, open **Build → Choose build file** and pick it, or paste the file’s contents.
+1. On a Maxroll build guide, choose **Export Build Planner (GGG)**. It downloads a `.build` file, the game’s Build Planner format. Mobalytics exports one `.build` file per guide stage; poe.ninja character pages export the same format.
+2. In the app, open **Build → Choose build files** and pick the file, or every stage file at once. Stage files are joined into one route using the level range in each file’s name (such as “Level 14-51”): each stage’s gems and gear apply to its levels, and passives a later stage drops are flagged for refund.
 
 The app reads the passive order, level-bracketed gems and gear targets from the file and lays them out in its own tabs. It draws the right class tree and Ascendancy. Each build keeps its own progress on the device, so re-importing a build picks up where you left off. **Go back to ZiggyD’s Dagger Shadow** restores the included build.
 

@@ -23,14 +23,78 @@ export function parseBuildFile(text) {
     ascendancy, className,
     passives:list('passives').filter(p=>p&&p.id!==undefined),
     skills:list('skills').filter(s=>s&&s.id),
-    inventory_slots:list('inventory_slots').filter(g=>g&&g.inventory_id)
+    inventory_slots:list('inventory_slots').filter(g=>g&&g.inventory_id),
+    ...(raw.ordered===true?{ordered:true}:{})
+  };
+}
+
+// Level range a stage file covers, read from its file name or build name,
+// e.g. "Level 14-51" or "Level 52+". Files without one cover every level.
+function stageRange(...labels) {
+  for (const label of labels) {
+    const text=String(label||'');
+    const span=text.match(/(\d{1,3})\s*[-–—]\s*(\d{1,3})/);
+    if (span && +span[1]<=+span[2] && +span[2]<=100) return [+span[1],+span[2]];
+    const open=text.match(/(\d{1,3})\s*\+/);
+    if (open && +open[1]<=100) return [+open[1],100];
+  }
+  return null;
+}
+const clamp = (entry,[low,high]) => {
+  const [first,last]=interval(entry);
+  const range=[Math.max(first,low),Math.min(last,high)];
+  return range[0]<=range[1] ? {...entry,level_interval:range} : null;
+};
+const commonName = names => {
+  const words=names.map(n=>n.split(/\s+/));
+  const shared=[];
+  for (let i=0;words.every(w=>w[i]!==undefined&&w[i]===words[0][i]);i++) shared.push(words[0][i]);
+  return shared.join(' ').replace(/[\s\-–—:(|·]+$/,'');
+};
+
+// Guides such as Mobalytics export one file per stage (Act 1, levels 14–51,
+// 52+). Join them into one levelling route: each stage's gems and gear apply
+// to its own levels, and passives keep the order they first appear in.
+export function mergeBuildFiles(files) {
+  const stages=files.map(({name,text})=>{
+    const build=parseBuildFile(text);
+    return {build,file:name,range:stageRange(name,build.name)};
+  });
+  if (stages.length===1) return stages[0].build;
+  const classes=new Set(stages.map(s=>s.build.className+'/'+s.build.ascendancy));
+  if (classes.size>1) throw new Error('These files are for different classes or Ascendancies. Choose the stage files of one build.');
+  if (stages.some(s=>!s.range)) throw new Error('Couldn’t tell which levels each file covers. Keep the stage names Mobalytics gives the files, such as “Level 14-51”, or import one file.');
+  stages.sort((a,b)=>a.range[0]-b.range[0]);
+  stages.forEach((stage,i)=>{ // stretch stages so they meet with no gap
+    if (i===0) stage.range[0]=0;
+    if (i===stages.length-1) stage.range[1]=100;
+    else stage.range[1]=stages[i+1].range[0]-1;
+  });
+  const passives=new Map();
+  for (const {build,range} of stages) {
+    for (const {entry} of passiveRoute({...build,ordered:false},{nodes:{}},true)) {
+      const id=String(entry.id);
+      if (!passives.has(id)) passives.set(id,{...entry,level_interval:[range[0],range[1]]});
+      else passives.get(id).level_interval[1]=range[1];
+    }
+  }
+  const within=(list,range)=>list.map(e=>clamp(e,range)).filter(Boolean);
+  const first=stages[0].build;
+  return {
+    ...first,
+    name:commonName(stages.map(s=>s.build.name))||first.name,
+    passives:[...passives.values()],
+    skills:stages.flatMap(({build,range})=>within(build.skills,range)
+      .map(skill=>({...skill,support_skills:within(skill.support_skills||[],skill.level_interval)}))),
+    inventory_slots:stages.flatMap(({build,range})=>within(build.inventory_slots,range)),
+    ordered:true
   };
 }
 
 const interval = entry => Array.isArray(entry.level_interval) ? entry.level_interval : [0,100];
 
 // The ordered list of passive points, matched to tree nodes.
-export function passiveRoute(build, tree) {
+export function passiveRoute(build, tree, entriesOnly=false) {
   const byId=new Map();
   for (const [key,node] of Object.entries(tree.nodes)) {
     if (node.asc && node.asc!==build.ascendancy) continue;
@@ -38,11 +102,13 @@ export function passiveRoute(build, tree) {
     byId.set(key,key);
   }
   const stepOf = entry => Number(plain(entry.additional_text).match(/Allocation Step #(\d+)/)?.[1]) || null;
-  const numbered=build.passives.every(stepOf);
+  const numbered=!build.ordered && build.passives.every(stepOf);
   const seen=new Set(), missing=[];
-  const route=build.passives
+  const ordered=build.passives
     .map((entry,index)=>({entry,index,step:stepOf(entry)}))
-    .sort((a,b)=>numbered ? a.step-b.step : interval(a.entry)[0]-interval(b.entry)[0] || a.index-b.index)
+    .sort((a,b)=>build.ordered ? a.index-b.index : numbered ? a.step-b.step : interval(a.entry)[0]-interval(b.entry)[0] || a.index-b.index);
+  if (entriesOnly) return ordered;
+  const route=ordered
     .filter(({entry})=>{
       const key=byId.get(String(entry.id));
       if (!key) {missing.push(String(entry.id));return false;}

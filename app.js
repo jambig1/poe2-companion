@@ -1,7 +1,7 @@
-import {acts} from './campaign.js?v=13';
-import {guideExtras} from './extras.js?v=13';
-import {createTree} from './tree.js?v=13';
-import {parseBuildFile,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=13';
+import {acts} from './campaign.js?v=14';
+import {guideExtras} from './extras.js?v=14';
+import {createTree} from './tree.js?v=14';
+import {parseBuildFile,mergeBuildFiles,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=14';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
 
@@ -416,10 +416,10 @@ function renderBuild() {
     </section>
     <section class="panel import-panel"><h2>Switch to a new build</h2>
       <ol class="import-steps">
-        <li>Open the build guide on Maxroll and choose <strong>Export Build Planner (GGG)</strong>. It downloads a <code>.build</code> file. <small>poe.ninja character pages export the same file.</small></li>
-        <li>Choose that file below. The app sets itself up for the new build.</li>
+        <li>Download the guide’s Build Planner file. On Maxroll, choose <strong>Export Build Planner (GGG)</strong>. Mobalytics gives one <code>.build</code> file per stage of the guide: download them all. <small>poe.ninja character pages export the same file.</small></li>
+        <li>Choose the file below. For a guide with stage files, select them all at once and the app joins them into one levelling route.</li>
       </ol>
-      <div class="controls"><label class="button-link primary file-pick">Choose build file<input type="file" id="build-file" hidden></label></div>
+      <div class="controls"><label class="button-link primary file-pick">Choose build files<input type="file" id="build-file" multiple hidden></label></div>
       <details><summary>Or paste the file’s contents</summary>
         <textarea id="build-paste" rows="4" class="paste" placeholder='{"name": …, "passives": …}'></textarea>
         <button type="button" data-action="import-paste">Import pasted build</button></details>
@@ -431,10 +431,10 @@ function renderBuild() {
       <p class="muted">Progress is stored in this browser. On iPhone and iPad, open the site in Safari and choose Share → Add to Home Screen.</p>
       <button data-action="reset">Reset progress for this build</button></section>`;
 }
-async function importBuild(text) {
+async function importBuild(files) {
   const note=view.querySelector('#import-note');
   let parsed;
-  try { parsed=parseBuildFile(text); }
+  try { parsed=mergeBuildFiles(files); }
   catch (error) { note.textContent=error.message; note.classList.add('error'); return; }
   if (tree && !tree.classes.some(c=>c.name===parsed.className)) {
     note.textContent=`The tree data doesn’t include the ${parsed.className} class.`;note.classList.add('error');return;
@@ -483,7 +483,7 @@ view.addEventListener('click',e=>{
     if (next) allocate(markKey(next.step),true);
     return;
   }
-  if (action==='import-paste') {importBuild(view.querySelector('#build-paste').value);return;}
+  if (action==='import-paste') {importBuild([{name:'',text:view.querySelector('#build-paste').value}]);return;}
   if (action==='restore-bundled') {
     ask('Go back to ZiggyD’s Dagger Shadow? The imported build’s progress stays saved.','Go back').then(async yes=>{
       if (!yes) return;
@@ -557,8 +557,8 @@ view.addEventListener('submit',e=>{
 });
 view.addEventListener('change',async e=>{
   if (e.target.id==='build-file') {
-    const file=e.target.files[0];
-    if (file) await importBuild(await file.text());
+    const files=await Promise.all([...e.target.files].map(async file=>({name:file.name,text:await file.text()})));
+    if (files.length) await importBuild(files);
     e.target.value='';
     return;
   }
