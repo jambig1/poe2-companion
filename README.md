@@ -2,6 +2,10 @@
 
 A Path of Exile 2 levelling companion for ZiggyD’s Dagger Assassin Shadow build. The app is static and serves from `index.html`. It needs no build step, API key or backend.
 
+## Using it
+
+The **Now** tab is the in-game view. It shows your next passive points, what changed in your gems at this level, the next campaign tasks and the gear slot to check. Set your character level at the top. The other tabs hold the full detail. The **Gems** tab marks skills and supports that are new in your level bracket and previews the next change.
+
 ## Run and install
 
 Serve this directory over HTTP for local development (`python3 -m http.server 8765`) or HTTPS for public hosting. On GitHub Pages, publish the root of the default branch. The manifest, service worker and assets use relative URLs so project subpaths work.

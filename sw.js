@@ -1,5 +1,5 @@
-const cacheName = 'dagger-shadow-10';
-const files = ['./index.html','./style.css?v=10','./app.js?v=10','./tree.js?v=10','./build-art.js','./gear-images.js','./campaign.js?v=8','./catalogue.js?v=10','./build.json','./deadeye.json','./manifest.webmanifest', ...[
+const cacheName = 'dagger-shadow-11';
+const files = ['./index.html','./style.css?v=11','./app.js?v=11','./tree.js?v=10','./build-art.js','./gear-images.js','./campaign.js?v=8','./catalogue.js?v=10','./build.json','./deadeye.json','./manifest.webmanifest', ...[
   'tree.json','build-art.webp','shadow.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','background-shadow.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
 ].map(file => './assets/' + file)];
 self.addEventListener('install', event => {

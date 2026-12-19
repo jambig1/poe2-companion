@@ -9,7 +9,7 @@ const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const plain = value => String(value||'').replace(/<[^>]*>/g,'').replace(/[{}]/g,'').replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g,(_,key,label)=>label||key);
 const isDeadeye = new URLSearchParams(location.search).get('build')==='deadeye';
 const storageKey = isDeadeye?'deadeye-v1':'dagger-v2';
-const tabs = ['Builds','Tree','Campaign','Gems','Gear','Combat','Progress'];
+const tabs = ['Now','Tree','Gems','Gear','Campaign','Combat','Progress','Builds'];
 const view = $('#view');
 const level = $('#level');
 
@@ -20,7 +20,7 @@ catch {storageOK = false;}
 const migratedTabs = ['Tree','Gems','Gear','Combat'];
 const state = {
   level: Math.min(100,Math.max(1,Number(prefs.level)||1)),
-  tab: tabs.includes(prefs.tab) ? prefs.tab : migratedTabs[prefs.tab] || 'Builds',
+  tab: tabs.includes(prefs.tab) ? prefs.tab : migratedTabs[prefs.tab] || 'Now',
   ownedGear: prefs.ownedGear && typeof prefs.ownedGear==='object' && !Array.isArray(prefs.ownedGear) ? prefs.ownedGear : {},
   done: prefs.done && typeof prefs.done==='object' ? prefs.done : {},
   act: Math.min(5,Math.max(0,Number(prefs.act)||0))
@@ -132,12 +132,100 @@ function renderCampaign() {
     <p><a href="https://waypost.gg/poe-2/campaign">Campaign reference</a> · <a href="https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/">Permanent rewards</a></p></div>`;
 }
 const rangerAct = () => `<label>Campaign act <select data-ranger-act>${acts.map((_,i)=>`<option value="${i}" ${i===state.act?'selected':''}>Act ${i+1}</option>`).join('')}</select></label>`;
+const gemPos = () => isDeadeye ? Math.min(state.act,4) : state.level;
+const gemMatch = pos => e => isDeadeye ? e.act===pos : e.level_interval[0]<=pos && e.level_interval[1]>=pos;
+function gemsAt(pos) {
+  const match=gemMatch(pos);
+  return build.skills.filter(match).map(g=>({id:g.id,supports:(g.support_skills||[]).filter(match).map(s=>s.id)}));
+}
+// Where the current bracket starts and where the next one begins.
+function gemBracket(pos=gemPos()) {
+  if (isDeadeye) return {prev:pos>0?pos-1:null,next:pos<4?pos+1:null,label:p=>'Act '+(p+1)};
+  const range=build.skills.find(gemMatch(pos))?.level_interval;
+  if (!range) return {prev:null,next:null,label:p=>'level '+p};
+  return {prev:range[0]>1?range[0]-1:null,next:range[1]<100?range[1]+1:null,start:Math.max(1,range[0]),end:range[1],label:p=>'level '+p};
+}
+function gemDiff(fromPos,toPos) {
+  const before=gemsAt(fromPos), after=gemsAt(toPos);
+  const skillSet=list=>new Set(list.map(g=>g.id));
+  const supportSet=list=>new Set(list.flatMap(g=>g.supports.map(s=>g.id+'|'+s)));
+  const [beforeSkills,afterSkills,beforeSupports,afterSupports]=[skillSet(before),skillSet(after),supportSet(before),supportSet(after)];
+  return {
+    addedSkills:[...afterSkills].filter(id=>!beforeSkills.has(id)),
+    removedSkills:[...beforeSkills].filter(id=>!afterSkills.has(id)),
+    addedSupports:[...afterSupports].filter(k=>!beforeSupports.has(k)&&beforeSkills.has(k.split('|')[0])),
+    removedSupports:[...beforeSupports].filter(k=>!afterSupports.has(k)&&afterSkills.has(k.split('|')[0])),
+    newSupportKeys:new Set([...afterSupports].filter(k=>!beforeSupports.has(k)))
+  };
+}
+function gemDiffList(diff) {
+  const item=(cls,text,id,variant='support-art')=>`<li class="${cls}">${art(id,variant)}<span>${text}</span></li>`;
+  const sup=k=>k.split('|');
+  const family=k=>{const [g,id]=sup(k);return g+'|'+gemName(id).replace(/ [IVX]+$/,'');};
+  const upgrades=diff.removedSupports.map(old=>[old,diff.addedSupports.find(k=>family(k)===family(old))]).filter(([,k])=>k);
+  const paired=new Set(upgrades.flat());
+  const rows=[
+    ...upgrades.map(([old,k])=>{const [g,s]=sup(k);return item('gain',`<strong>Upgrade</strong> ${escape(gemName(sup(old)[1]))} → ${escape(gemName(s))} <small>on ${escape(gemName(g))}</small>`,s);}),
+    ...diff.addedSkills.map(id=>item('gain','<strong>Add skill</strong> '+escape(gemName(id)),id,'')),
+    ...diff.removedSkills.map(id=>item('loss','<strong>Drop skill</strong> '+escape(gemName(id)),id,'')),
+    ...diff.addedSupports.filter(k=>!paired.has(k)).map(k=>{const [g,s]=sup(k);return item('gain',`<strong>Add support</strong> ${escape(gemName(s))} <small>on ${escape(gemName(g))}</small>`,s);}),
+    ...diff.removedSupports.filter(k=>!paired.has(k)).map(k=>{const [g,s]=sup(k);return item('loss',`<strong>Remove</strong> ${escape(gemName(s))} <small>from ${escape(gemName(g))}</small>`,s);})
+  ];
+  return rows.length?`<ul class="gem-diff">${rows.join('')}</ul>`:'<p class="muted">No gem changes.</p>';
+}
+function gemChangesPanel(compact=false) {
+  const pos=gemPos(), bracket=gemBracket(pos);
+  const current=bracket.prev!==null?gemDiff(bracket.prev,pos):null;
+  const upcoming=bracket.next!==null?gemDiff(pos,bracket.next):null;
+  return `<section class="panel gem-changes"><p class="eyebrow">Gem changes</p>
+    ${current?`<h3>${isDeadeye?'Entering '+bracket.label(pos):'Since level '+bracket.start}</h3>${gemDiffList(current)}`:`<h3>Starting setup</h3><p class="muted">Socket the skills ${compact?'on the Gems tab':'below'} as you find them.</p>`}
+    ${upcoming?`<details ${!isDeadeye&&bracket.next-pos<=3?'open':''}><summary>Next change at ${bracket.label(bracket.next)}</summary>${gemDiffList(upcoming)}</details>`:'<p class="muted">This is the final setup in the guide.</p>'}
+    ${compact?'<button type="button" data-goto="Gems">Open full gem setup</button>':''}</section>`;
+}
+function gearTip() {
+  return isDeadeye?{slot:'main',title:'Compare your bow first',text:'Check the damage and attack speed before swapping. Havoc recommends crafting a Dualstring Bow around level 28.'}:nextGearCheck(state.level);
+}
+function upcomingTasks(limit) {
+  const list=[];
+  for (let n=0;n<acts.length&&list.length<limit;n++) {
+    const a=(state.act+n)%acts.length;
+    acts[a][1].forEach(([task,location],i)=>{
+      if (list.length<limit&&!state.done[actKey(a,i)]) list.push({act:a,i,task,location});
+    });
+  }
+  return list;
+}
+function renderNow() {
+  const nextSteps=route.filter(p=>!complete(p)).slice(0,4);
+  const tasks=upcomingTasks(3);
+  const tip=gearTip();
+  const doneCount=route.filter(complete).length;
+  view.innerHTML=`<div class="now-grid">
+    <section class="panel now-passives"><div class="heading"><div><p class="eyebrow">Passive points · ${doneCount}/${route.length}</p>
+      <h3>${nextSteps[0]?escape(allocationName(nextSteps[0])):'Tree complete'}</h3></div>
+      ${nextSteps[0]?`<button class="primary" data-action="now-mark">Mark allocated</button>`:''}</div>
+      ${nextSteps[0]?`<p class="muted">${isAsc(nextSteps[0].key)?'Ascendancy point':'Passive point'} · step ${nextSteps[0].step}</p>`:''}
+      ${nextSteps.length>1?`<p class="small-label">Then</p><ol class="then-list" start="${nextSteps[1].step}">${nextSteps.slice(1).map(p=>`<li>${escape(allocationName(p))}${isAsc(p.key)?' <small>(Ascendancy)</small>':''}</li>`).join('')}</ol>`:''}
+      <button type="button" data-goto="Tree">Show on tree</button></section>
+    ${gemChangesPanel(true)}
+    <section class="panel"><div class="heading"><p class="eyebrow">Campaign</p>${isDeadeye?rangerAct():''}</div>
+      ${tasks.length?tasks.map(t=>checkbox(actKey(t.act,t.i),t.task,`Act ${t.act+1} · ${t.location}`)).join(''):'<p>Campaign checklist complete.</p>'}
+      <button type="button" data-goto="Campaign">All acts</button></section>
+    <section class="panel"><p class="eyebrow">Gear check</p><h3>${tip.title}</h3><p class="muted">${tip.text}</p>
+      <button type="button" data-compare-slot="${tip.slot}">Compare this slot</button></section>
+  </div>`;
+}
 function renderGems() {
   const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
   const range=gems[0]?.level_interval;
+  const bracket=gemBracket();
+  const fresh=bracket.prev!==null?gemDiff(bracket.prev,gemPos()):null;
+  const isNew=(skill,support)=>fresh&&(support?fresh.newSupportKeys.has(skill+'|'+support):fresh.addedSkills.includes(skill));
+  const badge='<em class="new-badge">New</em>';
   view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2>${isDeadeye?rangerAct():''}<span class="muted">Character level ${state.level}${range?` · Build bracket ${Math.max(1,range[0])}–${range[1]}`:''}</span></div>
-    <div class="grid">${gems.map(g=>`<article class="panel"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3></div>${checkbox('gem'+g.id,'Skill ready')}
-    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),'Support',art(s.id,'support-art'))).join('')}
+    ${gemChangesPanel()}
+    <div class="grid">${gems.map(g=>`<article class="panel${isNew(g.id)?' is-new':''}"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3>${isNew(g.id)?badge:''}</div>${checkbox('gem'+g.id,'Skill ready')}
+    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),isNew(g.id,s.id)&&!isNew(g.id)?'Support · new this bracket':'Support',art(s.id,'support-art'))).join('')}
     ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
 }
 const equipmentSlots = [
@@ -253,7 +341,7 @@ function renderGear() {
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
   const range=gear[0]?.level_interval;
-  const nextCheck=isDeadeye?{slot:'main',title:'Compare your bow first',text:'Check the damage and attack speed before swapping. Havoc recommends crafting a Dualstring Bow around level 28.'}:nextGearCheck(state.level);
+  const nextCheck=gearTip();
   const gearForm=`<form id="owned-gear-form" class="gear-form">
     <label>Item name<input name="name" maxlength="100" required placeholder="e.g. Gloom Fang" value="${escape(active.owned?.title||'')}"></label>
     <label>Item base <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" placeholder="e.g. ${escape(active.item?.base||'Iron Ring')}" value="${escape(active.owned?.base||'')}"></label>
@@ -348,14 +436,14 @@ function render() {
     if (button.dataset.tab===state.tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
-  ({Builds:renderBuilds,Tree:renderTree,Campaign:renderCampaign,Gems:renderGems,Gear:renderGear,Combat:renderCombat,Progress:renderProgress}[state.tab])();
+  ({Now:renderNow,Builds:renderBuilds,Tree:renderTree,Campaign:renderCampaign,Gems:renderGems,Gear:renderGear,Combat:renderCombat,Progress:renderProgress}[state.tab])();
 }
 function allocate(id,value) {
   if (value) state.done[id]=true;
   else delete state.done[id];
   save();
   if (!tree) {
-    if (state.tab==='Campaign') renderCampaign();
+    if (['Campaign','Now'].includes(state.tab)) render();
     return;
   }
   const marked=sceneNext();
@@ -380,7 +468,14 @@ view.addEventListener('click',e=>{
     return;
   }
   const {act,scene,node,action,gearSlot,weaponSet:targetSet,gearView:targetView}=b.dataset;
+  if (b.dataset.goto) {state.tab=b.dataset.goto;save();render();window.scrollTo({top:0});return;}
+  if (action==='now-mark') {
+    const next=nextGlobal();
+    if (next) allocate(markKey(next.step),true);
+    return;
+  }
   if (b.dataset.compareSlot) {
+    if (state.tab!=='Gear') {state.tab='Gear';save();render();}
     gearView='targets';gearStage='auto';weaponSet=1;selectedGear=b.dataset.compareSlot;
     renderGear();
     const detail=view.querySelector('.equipped-detail');
@@ -457,8 +552,8 @@ view.addEventListener('change',e=>{
   if (e.target.checked) state.done[key]=true;
   else delete state.done[key];
   save();
-  if (state.tab==='Campaign') {
-    renderCampaign();
+  if (['Campaign','Now'].includes(state.tab)) {
+    render();
     view.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true});
   } else {
     e.target.closest('label').classList.toggle('done',e.target.checked);
@@ -473,7 +568,7 @@ function setLevel(value) {
   $('#level-down').disabled=state.level===1;
   $('#level-up').disabled=state.level===100;
   save();
-  if (['Gems','Gear','Combat','Progress'].includes(state.tab)) render();
+  if (['Now','Gems','Gear','Combat','Progress'].includes(state.tab)) render();
 }
 function migrateGear() {
   for (const g of build.inventory_slots) {
@@ -521,7 +616,7 @@ async function boot() {
   $('#level-down').onclick=()=>setLevel(state.level-1);
   $('#level-up').onclick=()=>setLevel(state.level+1);
   setLevel(state.level);
-  if (!['Gems','Gear','Combat','Progress'].includes(state.tab)) render();
+  if (!['Now','Gems','Gear','Combat','Progress'].includes(state.tab)) render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline install unavailable',error));
 }
 boot().catch(error=>{
