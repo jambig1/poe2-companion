@@ -1,23 +1,32 @@
-# The Dagger Shadow
+# PoE II Companion
 
-A Path of Exile 2 levelling companion for ZiggyD’s Dagger Assassin Shadow build. The app is static and serves from `index.html`. It needs no build step, API key or backend.
+A personal Path of Exile 2 levelling companion that follows one build at a time. It ships with ZiggyD’s Dagger Assassin Shadow, and any build exported from Maxroll can replace it. The app is static and serves from `index.html`. It needs no build step, API key or backend.
 
 ## Using it
 
 The **Now** tab is the in-game view. It shows your next passive points, what changed in your gems at this level, the next campaign tasks and the gear slot to check. Set your character level at the top. The other tabs hold the full detail. The **Gems** tab marks skills and supports that are new in your level bracket and previews the next change.
 
+## Switching builds
+
+1. On a Maxroll build guide, choose **Export Build Planner (GGG)**. It downloads a `.build` file, the game’s Build Planner format. poe.ninja character pages export the same file.
+2. In the app, open **Build → Choose build file** and pick it, or paste the file’s contents.
+
+The app reads the passive order, level-bracketed gems and gear targets from the file and lays them out in its own tabs. It draws the right class tree and Ascendancy. Each build keeps its own progress on the device, so re-importing a build picks up where you left off. **Go back to ZiggyD’s Dagger Shadow** restores the included build.
+
+Hand-written extras such as combat rotations and gear-stage advice live in `extras.js`. They are keyed by the build’s planner link and appear only for that build. Imported builds show the guide author’s description instead.
+
 ## Run and install
 
 Serve this directory over HTTP for local development (`python3 -m http.server 8765`) or HTTPS for public hosting. On GitHub Pages, publish the root of the default branch. The manifest, service worker and assets use relative URLs so project subpaths work.
 
-On iPhone and iPad, open the HTTPS site in Safari and use **Share → Add to Home Screen**. The service worker caches the app and tree after the first successful online load. Progress is stored in the browser’s local storage. The app reads progress written by the original companion under the same origin and storage key.
+On iPhone and iPad, open the HTTPS site in Safari and use **Share → Add to Home Screen**. The service worker caches the app after the first successful online load. Class artwork is cached the first time a class is used. Progress is stored in the browser’s local storage.
 
 ## Data
 
-- `build.json` is the supplied ZiggyD Maxroll export. It sets the point order, level brackets, skill and support choices, and equipment recommendations.
-- `assets/tree.json` was compiled from [Grinding Gear Games’ official 1.0.0 preview export](https://github.com/grindinggear/poe2-skilltree-export/tree/73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18). That is the available official 1.0 dataset. All 110 export IDs resolve uniquely. The app applies official Shadow overrides to displayed passives and uses the export’s coordinates, adjacency and orbit centres.
-- The campaign checklist draws on [Waypost](https://waypost.gg/poe-2/campaign) and [PoE2 Forge](https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/). The combat section summarises [ZiggyD’s guide](https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide).
+- `build.json` is ZiggyD’s Maxroll Build Planner export, the build included with the app.
+- `assets/tree.json` and the tree artwork are compiled from [Grinding Gear Games’ official tree export](https://github.com/grindinggear/poe2-skilltree-export) by `tools/build-tree.py`. It keeps every class and Ascendancy and each class’s node overrides. To update after a game patch, clone the export and run `python3 tools/build-tree.py path/to/poe2-skilltree-export` (needs Pillow).
+- The campaign checklist draws on [Waypost](https://waypost.gg/poe-2/campaign) and [PoE2 Forge](https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/). The Dagger Shadow combat notes summarise [ZiggyD’s guide](https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide).
 
 Path of Exile, its artwork and the passive tree assets belong to Grinding Gear Games. This is an unofficial companion.
 
-Gem and equipment artwork comes from the game icon images indexed by [PoE2DB](https://poe2db.tw/). The equipment cards show the base item art when the export describes a specific crafted example of that base.
+Gem and equipment artwork for the included build comes from the game icon images indexed by [PoE2DB](https://poe2db.tw/). Gems without artwork show a lettered placeholder.

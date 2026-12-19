@@ -1,6 +1,9 @@
-const cacheName = 'dagger-shadow-11';
-const files = ['./index.html','./style.css?v=11','./app.js?v=11','./tree.js?v=10','./build-art.js','./gear-images.js','./campaign.js?v=8','./catalogue.js?v=10','./build.json','./deadeye.json','./manifest.webmanifest', ...[
-  'tree.json','build-art.webp','shadow.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','background-shadow.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
+const cacheName = 'poe2-companion-12';
+// Core files are cached on install. Class artwork and other assets are
+// cached the first time they are used, so only the active class is stored.
+const files = ['./','./index.html','./style.css?v=12','./app.js?v=12','./tree.js?v=12','./build-file.js?v=12','./extras.js?v=12','./campaign.js?v=12',
+  './build-art.js','./gear-images.js','./build.json','./manifest.webmanifest', ...[
+  'tree.json','build-art.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
 ].map(file => './assets/' + file)];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
@@ -8,7 +11,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith('dagger-shadow-') && key !== cacheName) await caches.delete(key);
+      if (/^(dagger-shadow|poe2-companion)-/.test(key) && key !== cacheName) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -24,6 +27,10 @@ self.addEventListener('fetch', event => {
       } catch {}
       return (await cache.match('./index.html')) || Response.error();
     }
-    return (await cache.match(event.request)) || fetch(event.request);
+    const cached = await cache.match(event.request);
+    if (cached) return cached;
+    const response = await fetch(event.request);
+    if (response.ok) cache.put(event.request, response.clone());
+    return response;
   })());
 });

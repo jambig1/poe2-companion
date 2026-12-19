@@ -1,4 +1,4 @@
-const atlasNames = ['skills','skills-disabled','frame','background','background-shadow','group-background'];
+const atlasNames = ['skills','skills-disabled','frame','background','group-background'];
 const images = new Map();
 const image = name => {
   if (!images.has(name)) {
@@ -93,9 +93,9 @@ export function createTree(canvas, data, onSelect) {
     ctx.fillStyle = tile.complete && tile.naturalWidth ? ctx.createPattern(tile,'repeat') : '#151317';
     ctx.fillRect(0,0,width,height);
     ctx.translate(x,y);ctx.scale(zoom,zoom);
-    const start = data.nodes[scene ? '5162' : '44683'];
+    const start = data.nodes[scene ? data.start.asc : data.start.main];
     ctx.globalAlpha = scene ? .67 : .78;
-    if (data.showShadowArt!==false) sprite('background-shadow','classShadow:Class'+(scene ? 1 : 0),start.x,start.y);
+    if (start && data.art) sprite(data.art.sheet,scene ? data.art.asc : data.art.main,start.x,start.y);
     ctx.globalAlpha = 1;
     const {network,route} = paths[Number(scene)];
     ctx.strokeStyle = '#695e50';ctx.lineWidth = Math.max(3,.75/zoom);ctx.stroke(network);
@@ -109,7 +109,7 @@ export function createTree(canvas, data, onSelect) {
     visible.forEach(paintNode);
   }
   const draw = () => { if (!redraw) redraw = requestAnimationFrame(paint); };
-  for (const name of atlasNames) image(name).addEventListener('load',draw);
+  for (const name of [...atlasNames,data.art?.sheet].filter(Boolean)) image(name).addEventListener('load',draw);
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio||1,2);
     x += (w-(width||w))/2;y += (h-(height||h))/2;

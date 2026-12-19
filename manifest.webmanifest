@@ -1,6 +1,6 @@
 {
-  "name": "The Dagger Shadow — PoE II Companion",
-  "short_name": "Dagger Shadow",
+  "name": "PoE II Companion",
+  "short_name": "PoE II",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
