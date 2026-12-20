@@ -29,4 +29,4 @@ On iPhone and iPad, open the HTTPS site in Safari and use **Share → Add to Hom
 
 Path of Exile, its artwork and the passive tree assets belong to Grinding Gear Games. This is an unofficial companion.
 
-Gem and equipment artwork for the included build comes from the game icon images indexed by [PoE2DB](https://poe2db.tw/). Gems without artwork show a lettered placeholder.
+Gem and equipment artwork for the included build comes from the game icon images indexed by [PoE2DB](https://poe2db.tw/). For imported builds, `assets/items/` and `assets/icons.json` hold icons for every equippable base, unique and gem, built by `tools/build-icons.py` from the [poe2-icons](https://github.com/FURYER/poe2-icons) mirror: clone it and run `python3 tools/build-icons.py path/to/poe2-icons` (needs Pillow). When an item has no icon, its slot shows a faded generic picture with the item name. Gems without artwork show a lettered placeholder.

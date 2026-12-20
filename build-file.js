@@ -126,12 +126,13 @@ export function mergeBuildFiles(files, label='') {
   };
   const skills=stages.flatMap(({build,range})=>build.skills.map(skill=>within(skill,range)).filter(Boolean)
     .map(skill=>({...skill,support_skills:(skill.support_skills||[]).map(s=>within(s,skill.level_interval)).filter(Boolean)})));
-  // Gear: each slot keeps its item until a later stage's replacement can be worn.
+  // Gear: each stage shows the items its file lists, from the stage's first level
+  // until a later stage changes the slot. The level an item needs goes in its notes.
   const timeline=new Map();
   for (const {build,range} of stages) for (const g of build.inventory_slots) {
     const slot=gearSlot(g), list=timeline.get(slot)||[];
     if (list.at(-1)?.text===gearText(g)) continue;
-    list.push({start:Math.max(range[0],requirement(g)),text:gearText(g),entry:g});
+    list.push({start:range[0],text:gearText(g),entry:g});
     timeline.set(slot,list);
   }
   const inventory=[...timeline.values()].flatMap(list=>list

@@ -1,7 +1,7 @@
-import {acts} from './campaign.js?v=15';
-import {guideExtras} from './extras.js?v=15';
-import {createTree} from './tree.js?v=15';
-import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=15';
+import {acts} from './campaign.js?v=16';
+import {guideExtras} from './extras.js?v=16';
+import {createTree} from './tree.js?v=16';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=16';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
 
@@ -71,9 +71,18 @@ const sceneNext = () => sceneRoute().find(p=>!complete(p));
 const allocationName = p => data?.nodes[p.key]?.name || String(p.export.id);
 const ascName = () => ascendancyName(build,tree);
 const checkbox = (id,title,desc='',icon='') => `<label class="task ${state.done[id]?'done':''}"><input type="checkbox" data-key="${escape(id)}" ${state.done[id]?'checked':''}>${icon}<span>${escape(title)}${desc?`<small>${escape(desc)}</small>`:''}</span></label>`;
+// Icons for any item or gem, from assets/icons.json (see tools/build-icons.py).
+let icons=null;
+const iconKey = name => String(name).toLowerCase().replace(/[^a-z0-9]/g,'');
+const iconFile = (group,name) => icons?.[group]?.[iconKey(name)];
+const iconSrc = file => file ? `./assets/items/${file}.webp` : '';
 function art(key, variant='') {
   const match=buildArt[key];
-  if (!match) return `<span class="build-art gem-placeholder ${variant}" aria-hidden="true">${escape(gemName(key).charAt(0))}</span>`;
+  if (!match) {
+    const name=gemName(key), file=iconFile('gems',name)||iconFile('gems',name.replace(/ (I|II|III)$/,''))||iconFile('gems',name+' I');
+    if (file) return `<img class="build-art gem-icon ${variant}" src="${iconSrc(file)}" alt="" aria-hidden="true" loading="lazy">`;
+    return `<span class="build-art gem-placeholder ${variant}" aria-hidden="true">${escape(name.charAt(0))}</span>`;
+  }
   const [column,row]=match;
   return `<span class="build-art ${variant}" aria-hidden="true" style="--art-x:${column/7*100}%;--art-y:${row/(artRows-1)*100}%;--art-rows:${artRows*100}%"></span>`;
 }
@@ -244,7 +253,24 @@ function gearStages() {
 const automaticGearStage = stages => [...stages].reverse().find(stage=>stage.level<=state.level)||stages[0];
 let weaponSet=1, selectedGear='main', gearView='targets', gearStage='auto';
 const ownedSlot = id => ['main','off'].includes(id) ? id+'-'+weaponSet : id;
-const itemArt = base => Object.hasOwn(gearImages,base) ? gearImages[base] : '';
+// Slot pictures when the exact item has no icon, so every slot shows something.
+const slotIcons = {Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Ring:'ring',Amulet:'amulet',Belt:'belt',Trinket:'charm'};
+const weaponIcons = [[/knife|dagger|kris|dirk|stiletto|blade/i,'obsidian dagger'],[/wand/i,'wand'],[/staff/i,'staff'],[/focus/i,'focus'],[/shield|buckler|targe/i,'shield']];
+function itemArt(base, type='') {
+  if (Object.hasOwn(gearImages,base)) return gearImages[base];
+  const plainBase=base.replace(/^Runeforged /,'');
+  const exact=iconFile('uniques',base)||iconFile('items',base)||iconFile('items',plainBase);
+  return iconSrc(exact);
+}
+function genericArt(base, type) {
+  if (type==='Flask') return iconSrc(icons?.fallbacks?.[/mana/i.test(base)?'mana flask':'life flask']);
+  if (type==='Weapon'||type==='Offhand') {
+    const hit=weaponIcons.find(([pattern])=>pattern.test(base));
+    if (!hit) return '';
+    return iconSrc(icons?.fallbacks?.[hit[1]]||iconFile('items',hit[1]));
+  }
+  return iconSrc(icons?.fallbacks?.[slotIcons[type]]);
+}
 const generalSources = {
   Weapon:'Look for this base in area loot or check town weapon vendors as you level. If you trade, search by base and the stats listed.',
   Offhand:'Look for this base in area loot or check town vendors as you level. If you trade, search by base and the stats listed.',
@@ -261,7 +287,8 @@ const gearKey = g => 'gear'+g.inventory_id+interval(g)[0]+':'+g.slot_x+':'+g.slo
 function gearItem(g) {
   const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
   const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
-  return {title,base,notes:notes.join('\n').trim(),src:itemArt(base),key:gearKey(g),type:g.inventory_id.replace(/\d+$/,'')};
+  const type=g.inventory_id.replace(/\d+$/,''), exact=itemArt(base);
+  return {title,base,notes:notes.join('\n').trim(),src:exact||genericArt(base,type),generic:!exact,key:gearKey(g),type};
 }
 const compareReasons = {
   Weapon:'Compare damage per second first. At similar damage, weigh critical chance, attack or cast speed and useful skill levels.',
@@ -322,8 +349,8 @@ function renderGear() {
     return `<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}"
     data-gear-slot="${id}" ${item?`data-gear-key="${escape(item.key)}"`:''} aria-pressed="${active.id===id}"
     aria-label="${escape(label+' · '+(item?.title||(showOwned?'Empty':'No recommendation')))}">
-    ${item?.src?`<img src="${item.src}" alt="" draggable="false">`:''}
-    <span>${escape(item&&!item.src?item.base||item.title:label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
+    ${item?.src?`<img src="${item.src}" alt="" draggable="false" class="${item.generic?'generic':''}">`:''}
+    <span>${escape(item&&(!item.src||item.generic)?item.base||item.title:label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
   };
   view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
     <div><h2>Equipment</h2><p class="muted">Character level ${state.level}${stage?` · Showing targets for ${preview?'levels ':'your level, bracket '}${stage.label}`:''}</p></div>
@@ -643,8 +670,9 @@ function useBuild(next, switching=false) {
 }
 async function boot() {
   const stored=readStorage(activeBuildKey);
-  const [file,treeFile]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json')]);
+  const [file,treeFile,iconFileList]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json'),getJSON('./assets/icons.json')]);
   if (file.status!=='fulfilled') throw file.reason;
+  icons=iconFileList.status==='fulfilled' ? iconFileList.value : null;
   tree=treeFile.status==='fulfilled' ? treeFile.value : null;
   for (let i=1;i<=100;i++) level.add(new Option(i,i));
   $('#nav').innerHTML=tabs.map(tab=>`<button data-tab="${tab}">${tab}</button>`).join('');
