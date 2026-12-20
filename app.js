@@ -1,7 +1,7 @@
-import {acts} from './campaign.js?v=14';
-import {guideExtras} from './extras.js?v=14';
-import {createTree} from './tree.js?v=14';
-import {parseBuildFile,mergeBuildFiles,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=14';
+import {acts} from './campaign.js?v=15';
+import {guideExtras} from './extras.js?v=15';
+import {createTree} from './tree.js?v=15';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=15';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
 
@@ -79,6 +79,8 @@ function art(key, variant='') {
 }
 function gemName(id) {
   if (buildArt[id]) return buildArt[id][2];
+  const player=id.match(/SkillGemPlayerDefault(\w+)$/);
+  if (player) return `${player[1]} attack (default)`;
   return id.split('/').at(-1).replace(/^(SkillGem|SupportGem)(Ascendancy)?/,'')
     .replace(/([a-z])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2')
     .replace(/Martial Tempo/g,'Rapid Attacks').replace(/Arcane Tempo/g,'Rapid Casting')
@@ -229,6 +231,10 @@ const equipmentSlots = [
 ];
 // Gear stages come from the level brackets in the build file.
 function gearStages() {
+  if (build.stages?.length) return build.stages.map(({label,range},i)=>{
+    const start=Math.max(1,range[0]);
+    return {id:'s'+start,level:start,label:`${label} · ${start}${range[1]>=100?'+':'–'+range[1]}`,notes:extras?.gearNotes?.[start]||[]};
+  });
   const starts=[...new Set(build.inventory_slots.map(g=>Math.max(1,interval(g)[0])))].sort((a,b)=>a-b);
   return starts.map((start,i)=>{
     const end=starts[i+1]?starts[i+1]-1:null;
@@ -416,8 +422,8 @@ function renderBuild() {
     </section>
     <section class="panel import-panel"><h2>Switch to a new build</h2>
       <ol class="import-steps">
-        <li>Download the guide’s Build Planner file. On Maxroll, choose <strong>Export Build Planner (GGG)</strong>. Mobalytics gives one <code>.build</code> file per stage of the guide: download them all. <small>poe.ninja character pages export the same file.</small></li>
-        <li>Choose the file below. For a guide with stage files, select them all at once and the app joins them into one levelling route.</li>
+        <li>Download the guide’s Build Planner file. On Maxroll, choose <strong>Export Build Planner (GGG)</strong>. Mobalytics gives a <code>.zip</code> with one file per act: choose the zip as it is. <small>poe.ninja character pages export the same file.</small></li>
+        <li>Choose the file below. A zip or several stage files are joined into one levelling route.</li>
       </ol>
       <div class="controls"><label class="button-link primary file-pick">Choose build files<input type="file" id="build-file" multiple hidden></label></div>
       <details><summary>Or paste the file’s contents</summary>
@@ -431,10 +437,10 @@ function renderBuild() {
       <p class="muted">Progress is stored in this browser. On iPhone and iPad, open the site in Safari and choose Share → Add to Home Screen.</p>
       <button data-action="reset">Reset progress for this build</button></section>`;
 }
-async function importBuild(files) {
+async function importBuild(files, label='') {
   const note=view.querySelector('#import-note');
   let parsed;
-  try { parsed=mergeBuildFiles(files); }
+  try { parsed=mergeBuildFiles(files,label); }
   catch (error) { note.textContent=error.message; note.classList.add('error'); return; }
   if (tree && !tree.classes.some(c=>c.name===parsed.className)) {
     note.textContent=`The tree data doesn’t include the ${parsed.className} class.`;note.classList.add('error');return;
@@ -557,8 +563,21 @@ view.addEventListener('submit',e=>{
 });
 view.addEventListener('change',async e=>{
   if (e.target.id==='build-file') {
-    const files=await Promise.all([...e.target.files].map(async file=>({name:file.name,text:await file.text()})));
-    if (files.length) await importBuild(files);
+    const picked=[...e.target.files];
+    let files=[], label='';
+    try {
+      for (const file of picked) {
+        if (/\.zip$/i.test(file.name)) {
+          files.push(...await readZip(await file.arrayBuffer()));
+          // The zip is named after the guide, e.g. "BOSS_MELTING_Shadow_League_Starter_1.0.zip".
+          label=file.name.replace(/\.zip$/i,'').replace(/^[0-9a-f]{8}-/,'').replace(/_/g,' ').trim();
+        } else files.push({name:file.name,text:await file.text()});
+      }
+    } catch (error) {
+      const note=view.querySelector('#import-note');
+      note.textContent=error.message;note.classList.add('error');e.target.value='';return;
+    }
+    if (files.length) await importBuild(files,files.length>1?label:'');
     e.target.value='';
     return;
   }
