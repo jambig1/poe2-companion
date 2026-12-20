@@ -75,12 +75,28 @@ const checkbox = (id,title,desc='',icon='') => `<label class="task ${state.done[
 let icons=null;
 const iconKey = name => String(name).toLowerCase().replace(/[^a-z0-9]/g,'');
 const iconFile = (group,name) => icons?.[group]?.[iconKey(name)];
-const iconSrc = file => file ? `./assets/items/${file}.webp` : '';
+// Icons are bundled in packs (assets/icons/<n>.json) so only a few small files load.
+// A pack loads the first time one of its icons is needed, then the view redraws.
+const iconPacks=new Map();
+let iconRedraw=0;
+function iconSrc(file) {
+  if (!file||!icons?.packs) return '';
+  const pack=parseInt(file,36)%icons.packs;
+  const loaded=iconPacks.get(pack);
+  if (loaded && !(loaded instanceof Promise)) return loaded[file]||'';
+  if (!loaded) iconPacks.set(pack,getJSON(`./assets/icons/${pack}.json?v=${icons.version}`).then(data=>{
+    iconPacks.set(pack,data);
+    clearTimeout(iconRedraw);
+    iconRedraw=setTimeout(()=>{if (!document.activeElement?.matches('input:not([type=checkbox]),textarea,select')) render();},30);
+  },()=>iconPacks.set(pack,{})));
+  return '';
+}
 function art(key, variant='') {
   const match=buildArt[key];
   if (!match) {
     const name=gemName(key), file=iconFile('gems',name)||iconFile('gems',name.replace(/ (I|II|III)$/,''))||iconFile('gems',name+' I');
-    if (file) return `<img class="build-art gem-icon ${variant}" src="${iconSrc(file)}" alt="" aria-hidden="true" loading="lazy">`;
+    const src=iconSrc(file);
+    if (src) return `<img class="build-art gem-icon ${variant}" src="${src}" alt="" aria-hidden="true">`;
     return `<span class="build-art gem-placeholder ${variant}" aria-hidden="true">${escape(name.charAt(0))}</span>`;
   }
   const [column,row]=match;
@@ -256,12 +272,8 @@ const ownedSlot = id => ['main','off'].includes(id) ? id+'-'+weaponSet : id;
 // Slot pictures when the exact item has no icon, so every slot shows something.
 const slotIcons = {Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Ring:'ring',Amulet:'amulet',Belt:'belt',Trinket:'charm'};
 const weaponIcons = [[/knife|dagger|kris|dirk|stiletto|blade/i,'obsidian dagger'],[/wand/i,'wand'],[/staff/i,'staff'],[/focus/i,'focus'],[/shield|buckler|targe/i,'shield']];
-function itemArt(base, type='') {
-  if (Object.hasOwn(gearImages,base)) return gearImages[base];
-  const plainBase=base.replace(/^Runeforged /,'');
-  const exact=iconFile('uniques',base)||iconFile('items',base)||iconFile('items',plainBase);
-  return iconSrc(exact);
-}
+const itemIcon = base => iconFile('uniques',base)||iconFile('items',base)||iconFile('items',base.replace(/^Runeforged /,''));
+const itemArt = base => Object.hasOwn(gearImages,base) ? gearImages[base] : iconSrc(itemIcon(base));
 function genericArt(base, type) {
   if (type==='Flask') return iconSrc(icons?.fallbacks?.[/mana/i.test(base)?'mana flask':'life flask']);
   if (type==='Weapon'||type==='Offhand') {
@@ -287,8 +299,8 @@ const gearKey = g => 'gear'+g.inventory_id+interval(g)[0]+':'+g.slot_x+':'+g.slo
 function gearItem(g) {
   const [title,...notes]=plain(g.additional_text).split(/\r?\n/);
   const base=title.replace(/ \([^)]* Base\)$/,'').replace(/^Runeforged /,'');
-  const type=g.inventory_id.replace(/\d+$/,''), exact=itemArt(base);
-  return {title,base,notes:notes.join('\n').trim(),src:exact||genericArt(base,type),generic:!exact,key:gearKey(g),type};
+  const type=g.inventory_id.replace(/\d+$/,''), known=Object.hasOwn(gearImages,base)||Boolean(itemIcon(base));
+  return {title,base,notes:notes.join('\n').trim(),src:known?itemArt(base):genericArt(base,type),generic:!known,key:gearKey(g),type};
 }
 const compareReasons = {
   Weapon:'Compare damage per second first. At similar damage, weigh critical chance, attack or cast speed and useful skill levels.',
