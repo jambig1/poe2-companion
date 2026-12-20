@@ -23,6 +23,15 @@ def art_path(rel):
 shutil.rmtree(out)
 os.makedirs(out)
 
+def base36(n):
+    digits = '0123456789abcdefghijklmnopqrstuvwxyz'
+    text = ''
+    while True:
+        n, r = divmod(n, 36)
+        text = digits[r] + text
+        if not n:
+            return text
+
 files, index = {}, {}
 for group in ('items', 'uniques', 'gems', 'fallbacks'):
     names = {}
@@ -30,12 +39,8 @@ for group in ('items', 'uniques', 'gems', 'fallbacks'):
         if group != 'fallbacks' and not wanted.match(art_path(rel)):
             continue
         if rel not in files:
-            stem = os.path.splitext(os.path.basename(rel))[0]
-            short = stem
-            n = 2
-            while short in files.values():
-                short, n = f'{stem}-{n}', n + 1
-            files[rel] = short
+            # Short numbered names keep the index small; icons.json maps names to them.
+            short = files[rel] = base36(len(files))
             image = Image.open(os.path.join(src, 'icons', rel)).convert('RGBA')
             image.save(os.path.join(out, short + '.webp'), 'WEBP', quality=82, method=6)
         names[key(name) if group != 'fallbacks' else name] = files[rel]
