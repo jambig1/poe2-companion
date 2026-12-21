@@ -1,10 +1,10 @@
-import {acts} from './campaign.js?v=17';
-import {guideExtras} from './extras.js?v=17';
-import {createTree} from './tree.js?v=17';
-import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=17';
+import {acts} from './campaign.js?v=18';
+import {guideExtras} from './extras.js?v=18';
+import {createTree} from './tree.js?v=18';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=18';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
-import {judge,compareItems,parseItemText,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=17';
+import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=18';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -331,6 +331,81 @@ function wearableTarget(id, set=1) {
   return list.find(item=>needs(item)<=state.level)||list[0];
 }
 let bases=null, candidate=null, pasteNote='';
+/* Photos: inside Claude the app can ask Claude to read an item from a picture. */
+let reader=null, photo={busy:'',note:'',error:false};
+async function connectReader() {
+  try {
+    const sample=await window.claude?.use?.('sample');
+    if (!sample||!(await sample.limits()).images) return;
+    reader=sample;
+    if (state?.tab==='Gear'&&gearView==='owned'&&!document.activeElement?.matches('input,textarea,select')) renderGear();
+  } catch {}
+}
+async function shrinkPhoto(file) {
+  const url=URL.createObjectURL(file);
+  try {
+    const image=await createImageBitmap(file).catch(()=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('open'));img.src=url;}));
+    const scale=Math.min(1,1800/Math.max(image.width,image.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('open')),'image/jpeg',.88));
+  } finally {URL.revokeObjectURL(url);}
+}
+const photoError = error => error?.message==='open'?'That picture couldn’t be opened. Try a screenshot or a JPEG.'
+  :({not_granted:'Claude needs your permission to read photos. Try again and allow it, or type the numbers in.',rate_limited:'You’ve hit your Claude usage limit for now. Try again later, or type the numbers in.'})[error?.code]||'The photo couldn’t be read. Check your connection and try again.';
+const slotGroup = id => /ring/.test(id)?'ring':/^charm/.test(id)?'charm':id;
+const fitsSlot = (slot, id) => slotGroup(slot)===slotGroup(id)||slot==='main'&&id==='off'&&slotKind('off',wearableTarget('off',weaponSet),bases)==='weapon';
+// Where an item from a batch of photos goes: the slot already holding it, then an empty one.
+function slotForItem(item, used) {
+  const options=equipmentSlots.map(([id])=>id).filter(id=>fitsSlot(item.slot,id)&&!used.has(id)).sort((a,b)=>(b==='main')-(a==='main'));
+  return options.find(id=>state.ownedGear[ownedSlot(id)]?.title===item.title)||options.find(id=>!state.ownedGear[ownedSlot(id)])||options[0];
+}
+function tidyItem({slot,equipped,...item}) {
+  const known=[...Object.keys(gearImages),...Object.keys(bases?.weapons||{}),...Object.keys(bases?.flasks||{}),...build.inventory_slots.map(g=>gearItem(g).base)];
+  return {...item,base:known.find(name=>name.toLowerCase()===item.base.toLowerCase())||item.base};
+}
+async function readPhotos(files, single) {
+  if (!reader||photo.busy||!files.length) return;
+  const chosen=selectedGear, set=weaponSet, finding=candidate, key=storageKey, used=new Set(), saved=[], problems=[];
+  const show=()=>{if (key===storageKey&&state.tab==='Gear') renderGear();};
+  for (const [i,file] of files.entries()) {
+    photo={busy:files.length>1?`Reading photo ${i+1} of ${files.length}…`:'Reading your photo…',note:'',error:false,single};show();
+    const name=files.length>1?`Photo ${i+1}: `:'';
+    try {
+      const reading=await reader.json(photoPrompt,{images:[await shrinkPhoto(file)],cache:false});
+      if (key!==storageKey||weaponSet!==set) {photo={busy:'',note:'',error:false};show();return;}
+      let items=itemsFromReading(reading,bases);
+      if (!items.length) {problems.push(name+'no item details found. Get the whole tooltip in the picture, straight on and in focus.');continue;}
+      if (finding) {
+        if (candidate!==finding) break;
+        // The game shows the worn item beside a new one, so take the new one.
+        const item=items.filter(item=>fitsSlot(item.slot,chosen)).sort((a,b)=>(a.equipped===true)-(b.equipped===true))[0];
+        if (!item) problems.push(`that’s for ${slotLabel(items[0].slot).toLowerCase()}, not ${slotLabel(chosen).toLowerCase()}.`);
+        else candidate.item=tidyItem(item);
+        break;
+      }
+      // Only save worn gear when a picture shows a worn item and a new one together.
+      if (items.some(item=>item.equipped===true)) items=items.filter(item=>item.equipped!==false);
+      for (const item of items) {
+        const id=single&&fitsSlot(item.slot,chosen)&&!used.has(chosen)?chosen:slotForItem(item,used);
+        if (!id) {problems.push(`${item.title}: no free slot for it.`);continue;}
+        used.add(id);state.ownedGear[ownedSlot(id)]=tidyItem(item);saved.push(id);
+      }
+      save();
+    } catch (error) {
+      problems.push(name+photoError(error));
+      if (['not_granted','rate_limited'].includes(error?.code)) break;
+    }
+  }
+  const sentence=text=>text.charAt(0).toUpperCase()+text.slice(1);
+  photo={busy:'',single,error:problems.length>0,note:[saved.length?`Added ${saved.map(id=>slotLabel(id).toLowerCase()).join(', ')}.`:'',...problems.map(sentence)].filter(Boolean).join(' ')};
+  if (saved.length&&selectedGear===chosen) selectedGear=saved[0];
+  show();
+  if (key===storageKey&&state.tab==='Gear'&&(saved.length===1||finding?.item)) view.querySelector('.equipped-detail')?.scrollIntoView({block:'nearest'});
+}
+const photoButton = (label, many) => reader?`<label class="button-link primary file-pick photo-pick ${photo.busy?'is-busy':''}">${photo.busy||label}<input type="file" accept="image/*" data-photo="${many?'many':'one'}" class="visually-hidden" ${many?'multiple':''} ${photo.busy?'disabled':''}></label>`:'';
+const photoRead = item => item?.photo?`<details class="photo-read" ${item.unclear?'open':''}><summary>What was read from the photo</summary>${item.unclear?`<p class="import-note error">${item.unclear===1?'One line was':item.unclear+' lines were'} too blurry to read. Retake the photo or add it below.</p>`:''}<pre>${escape([item.title,item.base!==item.title?item.base:'',item.notes].filter(Boolean).join('\n'))}</pre></details>`:'';
 const poisonBuild = () => /poison/i.test(build.name)||build.skills.some(skill=>[skill,...(skill.support_skills||[])].some(gem=>/poison/i.test(gem.id)));
 const checkContext = (id, set=1) => ({slot:id,target:wearableTarget(id,set),level:state.level,bases,poison:poisonBuild(),hit:guideHit(wearableTarget('main'),bases,state.level)});
 const verdictFor = (id, set=1) => judge({...checkContext(id,set),item:state.ownedGear[['main','off'].includes(id)?id+'-'+set:id]});
@@ -363,7 +438,7 @@ function renderItemForm(slot, item, finding) {
     .filter(name=>slot.id==='life'?/Life Flask$/.test(name):slot.id==='mana'?/Mana Flask$/.test(name):true).sort();
   const baseField=kind==='flask'?`<label>Flask<select name="base"><option value="">Choose…</option>${names.filter(name=>bases?.flasks?.[name]).sort((a,b)=>bases.flasks[a]-bases.flasks[b]).map(name=>`<option ${item?.base===name?'selected':''}>${escape(name)}</option>`).join('')}</select></label>`
     :`<label>Item type <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" autocomplete="off" placeholder="e.g. ${escape(slot.item?.base||'Iron Ring')}" value="${escape(item?.base||'')}"></label><datalist id="gear-bases">${names.map(name=>`<option value="${escape(name)}"></option>`).join('')}</datalist>`;
-  return `<form id="owned-gear-form" class="gear-form" data-finding="${finding?'1':''}">
+  return `${reader?`<div class="photo-one">${photoButton(item?'Retake with a photo':'Take a photo of it',false)}${photo.single&&photo.error?`<p class="import-note error" role="status">${escape(photo.note)}</p>`:''}<p class="muted">Or type it in:</p></div>`:''}<form id="owned-gear-form" class="gear-form" data-finding="${finding?'1':''}">
     ${main.length?`<p class="muted">Copy the numbers from the tooltip. Leave out anything the item doesn’t have.</p>`:''}
     <div class="stat-grid">${main.map(key=>statInput(key,values[key])).join('')}</div>
     ${more.length?`<details ${more.some(has)?'open':''}><summary>More stats</summary><div class="stat-grid">${more.map(key=>statInput(key,values[key])).join('')}</div></details>`:''}
@@ -384,14 +459,15 @@ function renderOwned(slot) {
     const {better,text,changes}=compareItems({...checkContext(slot.id,weaponSet),current:item,found:candidate.item});
     return `<h3>New find</h3><div class="verdict verdict-${better===true?'keep':better===false?'replace':'unsure'}" role="status"><strong>${text}</strong>
       ${changes.length?`<ul class="stat-changes">${changes.map(change=>`<li class="${change.up?'up':'down'}">${change.up?'+':'−'}${change.by} ${escape(change.label.replace(/^\+ /,'').toLowerCase())}</li>`).join('')}</ul>`:''}</div>
+      <p><strong>${escape(candidate.item.title)}</strong></p>${photoRead(candidate.item)}
       <div class="controls"><button type="button" class="primary" data-action="wear-find">I’m wearing the new one</button><button type="button" data-action="cancel-find">Keep mine</button></div>`;
   }
   if (!item) return `<h3>Add your item</h3>${renderItemForm(slot,null,false)}`;
   const verdict=verdictFor(slot.id,weaponSet);
   const image=itemArt(item.base);
-  return `<div class="equipped-title">${image?`<img src="${image}" alt="">`:''}<h3>${escape(item.title)}</h3></div>${verdictPanel(verdict)}
+  return `<div class="equipped-title">${image?`<img src="${image}" alt="">`:''}<h3>${escape(item.title)}</h3></div>${verdictPanel(verdict)}${photoRead(item)}
     <div class="controls"><button type="button" class="primary" data-action="new-find">Compare a new find</button></div>
-    <details class="edit-item" ${verdict?.verdict==='unsure'&&!item.unique&&!item.stats||pasteNote?'open':''}><summary>Edit this item</summary>${renderItemForm(slot,item,false)}</details>`;
+    <details class="edit-item" ${verdict?.verdict==='unsure'&&!item.unique&&!item.stats||pasteNote||photo.single&&(photo.busy||photo.error)?'open':''}><summary>Edit this item</summary>${renderItemForm(slot,item,false)}</details>`;
 }
 function renderGearComparison({id,item,owned}) {
   const verdict=owned&&verdictFor(id,weaponSet);
@@ -406,10 +482,12 @@ function renderGearComparison({id,item,owned}) {
   </div>`;
 }
 function upgradePanel() {
+  const pictures=reader?`<div class="photo-many">${photoButton('Add gear from photos',true)}<p class="muted">One item’s tooltip per photo. Pick several at once and each goes in its slot.</p></div>`:'';
+  const message=photo.note&&!photo.single?`<p class="import-note ${photo.error?'error':''}" role="status">${escape(photo.note)}</p>`:'';
   const list=upgradeOrder(), count=Object.keys(state.ownedGear).length;
-  if (!count) return '<section class="panel gear-next"><p>Pick a slot, copy the numbers from your item’s tooltip, and the app says whether it’s worth keeping at your level.</p></section>';
+  if (!count) return `<section class="panel"><p>${reader?'Photograph your items, or pick a slot and type the numbers in. The app says whether each one is':'Pick a slot, copy the numbers from your item’s tooltip, and the app says whether it’s'} worth keeping at your level.</p>${pictures}${message}</section>`;
   return `<section class="panel upgrade-list"><p class="eyebrow">Upgrade first</p>${list.length?`<ol>${list.slice(0,5).map(({id,verdict})=>`<li><button type="button" data-compare-slot="${id}"><strong>${slotLabel(id)}</strong> <span>${verdict.title}</span></button></li>`).join('')}</ol>`:'<p>Nothing you’ve added needs replacing.</p>'}
-    <p class="muted">Judged for level ${state.level}. Keep your level up to date at the top.</p></section>`;
+    <p class="muted">Judged for level ${state.level}. Keep your level up to date at the top.</p>${pictures}${message}</section>`;
 }
 function renderGear() {
   const showOwned=gearView==='owned';
@@ -626,7 +704,7 @@ view.addEventListener('click',e=>{
     } else view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
     return;
   }
-  if (action==='new-find') {candidate={slot:ownedSlot(selectedGear)};renderGear();view.querySelector('.equipped-detail').focus();return;}
+  if (action==='new-find') {candidate={slot:ownedSlot(selectedGear)};photo.note='';renderGear();view.querySelector('.equipped-detail').focus();return;}
   if (action==='cancel-find') {candidate=null;pasteNote='';renderGear();return;}
   if (action==='wear-find') {storeItem(candidate.item);return;}
   if (action==='paste-item') {
@@ -635,8 +713,7 @@ view.addEventListener('click',e=>{
     pasteNote='';
     const finding=Boolean(candidate), {slot,...item}=parsed;
     // Rings, charms and hands have more than one slot: stay on the chosen one if it fits.
-    const group=id=>/ring/.test(id)?'ring':/^charm/.test(id)?'charm':id;
-    const fits=!slot||group(slot)===group(selectedGear)||slot==='main'&&selectedGear==='off';
+    const fits=!slot||fitsSlot(slot,selectedGear);
     if (finding&&!fits) {pasteNote=`That goes in ${slotLabel(slot).toLowerCase()}, not ${slotLabel(selectedGear).toLowerCase()}.`;renderGear();return;}
     if (!fits) selectedGear=slot;
     if (finding) {candidate.item=item;renderGear();} else storeItem(item);
@@ -647,7 +724,7 @@ view.addEventListener('click',e=>{
     return;
   }
   if (gearSlot || targetSet) {
-    candidate=null;pasteNote='';
+    candidate=null;pasteNote='';photo.note='';
     if (gearSlot) selectedGear=gearSlot;
     else {weaponSet=Number(targetSet);selectedGear='main';}
     renderGear();
@@ -699,6 +776,7 @@ view.addEventListener('submit',e=>{
   else storeItem(item);
 });
 view.addEventListener('change',async e=>{
+  if (e.target.dataset.photo) {const files=[...e.target.files];e.target.value='';readPhotos(files,e.target.dataset.photo==='one');return;}
   if (e.target.id==='build-file') {
     const picked=[...e.target.files];
     let files=[], label='';
@@ -795,6 +873,7 @@ async function boot() {
   $('#level-down').onclick=()=>setLevel(state.level-1);
   $('#level-up').onclick=()=>setLevel(state.level+1);
   useBuild(stored||parseBuildFile(JSON.stringify(file.value)));
+  connectReader();
   // Offline install only on the standalone site; embedded viewers block service workers.
   if ('serviceWorker' in navigator && window.top===window) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }

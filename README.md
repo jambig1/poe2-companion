@@ -8,7 +8,7 @@ The **Now** tab is the in-game view. It shows your next passive points, what cha
 
 ### Checking your gear
 
-**Gear → My gear** judges what you’re wearing at your level: keep it, replace it when you can, or replace it soon. Type the numbers from the item’s tooltip, or on PC paste the text the game copies with Ctrl+C. **Compare a new find** weighs a drop against the item you’re wearing. The weakest slots are listed under **Upgrade first** and on the Now tab.
+**Gear → My gear** judges what you’re wearing at your level: keep it, replace it when you can, or replace it soon. Type the numbers from the item’s tooltip, or on PC paste the text the game copies with Ctrl+C. **Compare a new find** weighs a drop against the item you’re wearing. Opened as a Claude artifact, the app can also read items from photos: Claude transcribes the tooltip and the checker scores it. That button is hidden on a self-hosted copy. The weakest slots are listed under **Upgrade first** and on the Now tab.
 
 Weapons are scored on damage per second, critical hits and skill levels against the guide’s weapon. Other items are scored on life, resistances, damage and the stats the guide lists. The weights are estimates in `item-check.js`. Armour, evasion and energy shield totals and unique effects are not scored.
 
