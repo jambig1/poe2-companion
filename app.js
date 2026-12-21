@@ -1,10 +1,10 @@
-import {acts} from './campaign.js?v=18';
-import {guideExtras} from './extras.js?v=18';
-import {createTree} from './tree.js?v=18';
-import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=18';
+import {acts} from './campaign.js?v=19';
+import {guideExtras} from './extras.js?v=19';
+import {createTree} from './tree.js?v=19';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=19';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
-import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=18';
+import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=19';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -274,6 +274,7 @@ const ownedSlot = id => ['main','off'].includes(id) ? id+'-'+weaponSet : id;
 const slotIcons = {Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Ring:'ring',Amulet:'amulet',Belt:'belt',Trinket:'charm'};
 const weaponIcons = [[/knife|dagger|kris|dirk|stiletto|blade/i,'obsidian dagger'],[/wand/i,'wand'],[/staff/i,'staff'],[/focus/i,'focus'],[/shield|buckler|targe/i,'shield']];
 const itemIcon = base => iconFile('uniques',base)||iconFile('items',base)||iconFile('items',base.replace(/^Runeforged /,''));
+const ownedArt = item => itemArt(item.title)||itemArt(item.base);
 const itemArt = base => Object.hasOwn(gearImages,base) ? gearImages[base] : iconSrc(itemIcon(base));
 function genericArt(base, type) {
   if (type==='Flask') return iconSrc(icons?.fallbacks?.[/mana/i.test(base)?'mana flask':'life flask']);
@@ -424,7 +425,8 @@ function gearTip() {
   return {slot:'main',view:'owned',action:'See my gear',title:'Your gear is fine for now',text:'Check again after you level up or find something new.'};
 }
 const verdictPanel = verdict => verdict?`<div class="verdict verdict-${verdict.verdict}" role="status"><strong>${verdict.title}</strong><p>${escape(verdict.reason)}</p>
-  ${verdict.verdict!=='keep'&&verdict.missing?.length?`<p class="small-label">The guide’s item has more of</p><ul>${verdict.missing.slice(0,5).map(line=>`<li>${escape(line)}</li>`).join('')}</ul>`:''}</div>`:'';
+  ${verdict.verdict!=='keep'&&verdict.missing?.length?`<p class="small-label">The guide’s item has more of</p><ul>${verdict.missing.slice(0,5).map(line=>`<li>${escape(line)}</li>`).join('')}</ul>`:''}
+  ${verdict.special?.length?`<p class="small-label">Not counted in the score</p><ul>${verdict.special.map(line=>`<li>${escape(line)}</li>`).join('')}</ul>`:''}</div>`:'';
 function statInput(key, value, required='') {
   const pair=Array.isArray(value)?value:[], shown=number=>number?escape(number):'';
   const input=(name,number,label)=>`<input name="${name}" type="number" inputmode="decimal" step="any" min="0" value="${shown(number)}" ${label?`aria-label="${escape(label)}"`:''} ${required}>`;
@@ -458,13 +460,13 @@ function renderOwned(slot) {
     if (!candidate.item) return `<h3>New find</h3><p class="muted">Compared with ${escape(item.title)}.</p>${renderItemForm(slot,null,true)}`;
     const {better,text,changes}=compareItems({...checkContext(slot.id,weaponSet),current:item,found:candidate.item});
     return `<h3>New find</h3><div class="verdict verdict-${better===true?'keep':better===false?'replace':'unsure'}" role="status"><strong>${text}</strong>
-      ${changes.length?`<ul class="stat-changes">${changes.map(change=>`<li class="${change.up?'up':'down'}">${change.up?'+':'−'}${change.by} ${escape(change.label.replace(/^\+ /,'').toLowerCase())}</li>`).join('')}</ul>`:''}</div>
+      ${(item.unique||candidate.item.unique)?'<p>Based on numbers only. A unique’s special effect isn’t counted.</p>':''}${changes.length?`<ul class="stat-changes">${changes.map(change=>`<li class="${change.up?'up':'down'}">${change.up?'+':'−'}${change.by} ${escape(change.label.replace(/^\+ /,'').toLowerCase())}</li>`).join('')}</ul>`:''}</div>
       <p><strong>${escape(candidate.item.title)}</strong></p>${photoRead(candidate.item)}
       <div class="controls"><button type="button" class="primary" data-action="wear-find">I’m wearing the new one</button><button type="button" data-action="cancel-find">Keep mine</button></div>`;
   }
   if (!item) return `<h3>Add your item</h3>${renderItemForm(slot,null,false)}`;
   const verdict=verdictFor(slot.id,weaponSet);
-  const image=itemArt(item.base);
+  const image=ownedArt(item);
   return `<div class="equipped-title">${image?`<img src="${image}" alt="">`:''}<h3>${escape(item.title)}</h3></div>${verdictPanel(verdict)}${photoRead(item)}
     <div class="controls"><button type="button" class="primary" data-action="new-find">Compare a new find</button></div>
     <details class="edit-item" ${verdict?.verdict==='unsure'&&!item.unique&&!item.stats||pasteNote||photo.single&&(photo.busy||photo.error)?'open':''}><summary>Edit this item</summary>${renderItemForm(slot,item,false)}</details>`;
@@ -502,7 +504,7 @@ function renderGear() {
   const nextCheck=gearTip();
   const slotMarkup=({id,label,key,item:target,owned})=>{
     const verdict=showOwned&&owned&&verdictFor(id,weaponSet);
-    const item=showOwned ? owned && {...owned,src:itemArt(owned.base)||genericArt(owned.base||target?.base||'',key.replace(/\d.*$/,'')),generic:!itemArt(owned.base)} : target;
+    const item=showOwned ? owned && {...owned,src:ownedArt(owned)||genericArt(owned.base||target?.base||'',key.replace(/\d.*$/,'')),generic:!ownedArt(owned)} : target;
     return `<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}${verdict?` has-verdict verdict-${verdict.verdict}`:''}"
     data-gear-slot="${id}" ${item?`data-gear-key="${escape(item.key)}"`:''} aria-pressed="${active.id===id}"
     aria-label="${escape(label+' · '+(item?.title||(showOwned?'Empty':'No recommendation'))+(verdict?' · '+verdict.title:''))}">

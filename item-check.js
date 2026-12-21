@@ -148,7 +148,21 @@ export function guideHit(target, bases, level) {
   const weapon=targetWeapon(target,bases);
   return weapon ? mean(weapon.values.physicalDamage)+mean(weapon.values.otherDamage) : 8+level*.7;
 }
-export function judge({slot,item,target,level,bases,poison,hit}) {
+// Lines on a unique that the score leaves out, so the player can weigh them.
+const plainLine=/^(quality|requires|requirements|item level|sockets?|rarity|level|limited to|corrupted|(physical|elemental|fire|cold|lightning|chaos) damage|critical hit chance|attacks per second|reload time|weapon range|armour|evasion( rating)?|energy shield|block chance)\b\s*:?/i;
+const localMod=/^(adds [\d.]+ to [\d.]+ \w+ damage|[\d.]+% increased (physical damage|attack speed|critical hit chance|armour|evasion|energy shield).*)$/i;
+export const specialLines = notes => String(notes||'').split(/\r?\n/).map(line=>line.trim()).filter(line=>/[a-z]/i.test(line)&&!/^[a-z ]+:/i.test(line)&&!plainLine.test(line)&&!localMod.test(line)&&!Object.keys(parseMods(line)).length);
+export function judge(context) {
+  const verdict=judgeNumbers(context), {item,slot,target,bases}=context;
+  if (!verdict||!item.unique||target&&(same(item.title,target.title))) return verdict;
+  const kind=slotKind(slot,target,bases);
+  if (kind==='flask'||kind==='charm') return verdict;
+  const special=specialLines(item.notes).slice(0,6);
+  // Unique armour and jewellery is often worn for its effect, so weak numbers alone don't condemn it.
+  if (kind!=='weapon'&&['soon','replace'].includes(verdict.verdict)) return result('unsure',null,`On numbers alone: ${verdict.reason} Its unique effect may still make it worth wearing.`,{special});
+  return {...verdict,special};
+}
+function judgeNumbers({slot,item,target,level,bases,poison,hit}) {
   if (!item) return null;
   const kind=slotKind(slot,target,bases);
   const values=item.stats||parseMods(item.notes);
@@ -167,7 +181,6 @@ export function judge({slot,item,target,level,bases,poison,hit}) {
     if (matches) return result('keep',1,'This is the charm the guide uses.');
     return result('unsure',null,target?`The guide uses ${target.title}. Charms depend on the fight, so keep this one if it covers what’s killing you.`:'The guide has no charm here, so any charm is a bonus.');
   }
-  if (item.unique) return result('unsure',null,`Uniques have special effects the app can’t score.${target?` The guide uses ${target.title} here.`:''}`);
   if (kind==='weapon') {
     const mine=weaponStrength(values,poison);
     if (!mine.dps) return result('unsure',null,'Add its damage and attacks per second to get a verdict.');
@@ -208,7 +221,7 @@ export function judge({slot,item,target,level,bases,poison,hit}) {
 export function compareItems({slot,current,found,target,level,bases,poison,hit}) {
   const kind=slotKind(slot,target,bases);
   const a=current.stats||parseMods(current.notes), b=found.stats||parseMods(found.notes);
-  if (current.unique||found.unique||kind==='charm') return {better:null,text:'The app can’t score this pair. Compare their effects yourself.',changes:[]};
+  if (kind==='charm') return {better:null,text:'The app can’t score this pair. Compare their effects yourself.',changes:[]};
   let x,y;
   const changes=[];
   if (kind==='flask') {x=bases?.flasks?.[current.base]||0;y=bases?.flasks?.[found.base]||0;if (!x||!y) return {better:null,text:'Choose both flask bases from the list to compare them.',changes:[]};}
