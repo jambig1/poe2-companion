@@ -6,6 +6,12 @@ A personal Path of Exile 2 levelling companion that follows one build at a time.
 
 The **Now** tab is the in-game view. It shows your next passive points, what changed in your gems at this level, the next campaign tasks and the gear slot to check. Set your character level at the top. The other tabs hold the full detail. The **Gems** tab marks skills and supports that are new in your level bracket and previews the next change.
 
+### Checking your gear
+
+**Gear → My gear** judges what you’re wearing at your level: keep it, replace it when you can, or replace it soon. Type the numbers from the item’s tooltip, or on PC paste the text the game copies with Ctrl+C. **Compare a new find** weighs a drop against the item you’re wearing. The weakest slots are listed under **Upgrade first** and on the Now tab.
+
+Weapons are scored on damage per second, critical hits and skill levels against the guide’s weapon. Other items are scored on life, resistances, damage and the stats the guide lists. The weights are estimates in `item-check.js`. Armour, evasion and energy shield totals and unique effects are not scored.
+
 ## Switching builds
 
 1. On a Maxroll build guide, choose **Export Build Planner (GGG)**. It downloads a `.build` file, the game’s Build Planner format. Mobalytics exports one `.build` file per guide stage; poe.ninja character pages export the same format.
@@ -25,6 +31,7 @@ On iPhone and iPad, open the HTTPS site in Safari and use **Share → Add to Hom
 
 - `build.json` is ZiggyD’s Maxroll Build Planner export, the build included with the app.
 - `assets/tree.json` and the tree artwork are compiled from [Grinding Gear Games’ official tree export](https://github.com/grindinggear/poe2-skilltree-export) by `tools/build-tree.py`. It keeps every class and Ascendancy and each class’s node overrides. To update after a game patch, clone the export and run `python3 tools/build-tree.py path/to/poe2-skilltree-export` (needs Pillow).
+- `assets/bases.json` holds weapon damage and flask levels, compiled from [Path of Building’s](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) item data by `tools/build-bases.py`.
 - The campaign checklist draws on [Waypost](https://waypost.gg/poe-2/campaign) and [PoE2 Forge](https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/). The Dagger Shadow combat notes summarise [ZiggyD’s guide](https://maxroll.gg/poe2/build-guides/the-dagger-shadow-leveling-guide).
 
 Path of Exile, its artwork and the passive tree assets belong to Grinding Gear Games. This is an unofficial companion.

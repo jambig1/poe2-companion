@@ -1,9 +1,10 @@
-import {acts} from './campaign.js?v=16';
-import {guideExtras} from './extras.js?v=16';
-import {createTree} from './tree.js?v=16';
-import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=16';
+import {acts} from './campaign.js?v=17';
+import {guideExtras} from './extras.js?v=17';
+import {createTree} from './tree.js?v=17';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=17';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
+import {judge,compareItems,parseItemText,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=17';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -319,24 +320,96 @@ function gearTargets(targetLevel) {
   const gear=build.inventory_slots.filter(g=>{const [first,last]=interval(g);return first<=targetLevel&&last>=targetLevel;});
   return new Map(gear.map(g=>[/^(Flask|Trinket)/.test(g.inventory_id)?g.inventory_id+':'+g.slot_x:g.inventory_id,gearItem(g)]));
 }
-function gearTip() {
-  const targets=gearTargets(state.level);
-  const saved=id=>state.ownedGear[['main','off'].includes(id)?id+'-1':id];
-  if (!saved('main')) return {slot:'main',title:'Start with your main-hand weapon',text:'Save the weapon you’re using to compare it with the guide’s target and see which stats matter.'};
-  const missing=equipmentSlots.find(([id,,key])=>!saved(id)&&targets.get(key==='Weapon'||key==='Offhand'?key+'1':key));
-  if (missing) return {slot:missing[0],title:`Add your ${missing[1].toLowerCase()}`,text:'Save what you’re wearing in this slot to compare it with the guide’s target.'};
-  return {slot:'main',title:'Compare your weapon first',text:'Your weapon is usually the biggest upgrade. Look for a clear damage gain and keep any modifiers you rely on.'};
+// The guide's item for a slot that can be worn now. Early in an act the new
+// target may still need a higher level, so the one before it is the fair test.
+function wearableTarget(id, set=1) {
+  const key=equipmentSlots.find(([slot])=>slot===id)[2];
+  const wanted=key==='Weapon'||key==='Offhand'?key+set:key;
+  const list=build.inventory_slots.filter(g=>(/^(Flask|Trinket)/.test(g.inventory_id)?g.inventory_id+':'+g.slot_x:g.inventory_id)===wanted&&interval(g)[0]<=state.level)
+    .sort((a,b)=>interval(b)[0]-interval(a)[0]).map(gearItem);
+  const needs=item=>Number(item.notes.match(/^Requires level (\d+)/m)?.[1])||bases?.weapons?.[item.base]?.[6]||0;
+  return list.find(item=>needs(item)<=state.level)||list[0];
 }
-function renderGearComparison({item,owned}) {
+let bases=null, candidate=null, pasteNote='';
+const poisonBuild = () => /poison/i.test(build.name)||build.skills.some(skill=>[skill,...(skill.support_skills||[])].some(gem=>/poison/i.test(gem.id)));
+const checkContext = (id, set=1) => ({slot:id,target:wearableTarget(id,set),level:state.level,bases,poison:poisonBuild(),hit:guideHit(wearableTarget('main'),bases,state.level)});
+const verdictFor = (id, set=1) => judge({...checkContext(id,set),item:state.ownedGear[['main','off'].includes(id)?id+'-'+set:id]});
+const slotLabel = id => equipmentSlots.find(([slot])=>slot===id)[1];
+// Weakest first. Weapons matter most, so a weak one goes ahead of equally weak armour.
+const upgradeOrder = () => equipmentSlots.map(([id])=>({id,verdict:verdictFor(id)}))
+  .filter(({verdict})=>verdict&&['soon','replace'].includes(verdict.verdict))
+  .sort((a,b)=>a.verdict.ratio-(a.id==='main'?.25:0)-b.verdict.ratio+(b.id==='main'?.25:0));
+function gearTip() {
+  const saved=id=>state.ownedGear[['main','off'].includes(id)?id+'-1':id];
+  if (!saved('main')) return {slot:'main',view:'owned',action:'Add my weapon',title:'Check your weapon',text:'Copy a few numbers from its tooltip and the app will tell you whether to keep it.'};
+  const [worst]=upgradeOrder();
+  if (worst) return {slot:worst.id,view:'owned',action:'See why',title:`Upgrade your ${slotLabel(worst.id).toLowerCase()} first`,text:worst.verdict.reason};
+  const missing=equipmentSlots.find(([id])=>!saved(id)&&wearableTarget(id));
+  if (missing) return {slot:missing[0],view:'owned',action:'Add this item',title:`Check your ${missing[1].toLowerCase()} next`,text:'Nothing you’ve added so far needs replacing.'};
+  return {slot:'main',view:'owned',action:'See my gear',title:'Your gear is fine for now',text:'Check again after you level up or find something new.'};
+}
+const verdictPanel = verdict => verdict?`<div class="verdict verdict-${verdict.verdict}" role="status"><strong>${verdict.title}</strong><p>${escape(verdict.reason)}</p>
+  ${verdict.verdict!=='keep'&&verdict.missing?.length?`<p class="small-label">The guide’s item has more of</p><ul>${verdict.missing.slice(0,5).map(line=>`<li>${escape(line)}</li>`).join('')}</ul>`:''}</div>`:'';
+function statInput(key, value, required='') {
+  const pair=Array.isArray(value)?value:[], shown=number=>number?escape(number):'';
+  const input=(name,number,label)=>`<input name="${name}" type="number" inputmode="decimal" step="any" min="0" value="${shown(number)}" ${label?`aria-label="${escape(label)}"`:''} ${required}>`;
+  return isRange(key)?`<fieldset class="stat-range"><legend>${fieldLabel(key)}</legend>${input(key+':0',pair[0],fieldLabel(key)+' from')}<span>to</span>${input(key+':1',pair[1],fieldLabel(key)+' to')}</fieldset>`
+    :`<label>${fieldLabel(key)}${input(key,value)}</label>`;
+}
+function renderItemForm(slot, item, finding) {
+  const kind=slotKind(slot.id,wearableTarget(slot.id,weaponSet),bases), {main,more}=fieldsFor(slot.id,kind);
+  const values=item?.stats||parseMods(item?.notes), has=key=>Array.isArray(values[key])?values[key].some(Boolean):values[key];
+  const names=[...new Set([...Object.keys(gearImages),...Object.keys(bases?.weapons||{}),...Object.keys(bases?.flasks||{}),...build.inventory_slots.map(g=>gearItem(g).base)])]
+    .filter(name=>slot.id==='life'?/Life Flask$/.test(name):slot.id==='mana'?/Mana Flask$/.test(name):true).sort();
+  const baseField=kind==='flask'?`<label>Flask<select name="base"><option value="">Choose…</option>${names.filter(name=>bases?.flasks?.[name]).sort((a,b)=>bases.flasks[a]-bases.flasks[b]).map(name=>`<option ${item?.base===name?'selected':''}>${escape(name)}</option>`).join('')}</select></label>`
+    :`<label>Item type <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" autocomplete="off" placeholder="e.g. ${escape(slot.item?.base||'Iron Ring')}" value="${escape(item?.base||'')}"></label><datalist id="gear-bases">${names.map(name=>`<option value="${escape(name)}"></option>`).join('')}</datalist>`;
+  return `<form id="owned-gear-form" class="gear-form" data-finding="${finding?'1':''}">
+    ${main.length?`<p class="muted">Copy the numbers from the tooltip. Leave out anything the item doesn’t have.</p>`:''}
+    <div class="stat-grid">${main.map(key=>statInput(key,values[key])).join('')}</div>
+    ${more.length?`<details ${more.some(has)?'open':''}><summary>More stats</summary><div class="stat-grid">${more.map(key=>statInput(key,values[key])).join('')}</div></details>`:''}
+    ${baseField}
+    <label>Name <small>(optional)</small><input name="name" maxlength="100" autocomplete="off" value="${escape(item&&item.title!==slot.label?item.title:'')}"></label>
+    ${kind==='flask'?'':`<label class="unique-check"><input type="checkbox" name="unique" ${item?.unique?'checked':''}> It’s a unique (orange name)</label>`}
+    <div class="controls"><button type="submit" class="primary">${finding?'Compare':'Check this item'}</button>${finding?'<button type="button" data-action="cancel-find">Cancel</button>':item?'<button type="button" data-action="remove-gear">Remove item</button>':''}</div>
+  </form>
+  <details class="paste-item" ${pasteNote?'open':''}><summary>On PC? Paste the item instead</summary>
+    <p class="muted">Hover over the item in game and press Ctrl+C, then paste it here.</p>
+    <textarea id="item-paste" rows="4" class="paste" aria-label="Item text"></textarea>
+    <button type="button" data-action="paste-item">Read item</button><p class="import-note error" role="status">${escape(pasteNote)}</p></details>`;
+}
+function renderOwned(slot) {
+  const item=slot.owned;
+  if (candidate&&candidate.slot===ownedSlot(slot.id)&&item) {
+    if (!candidate.item) return `<h3>New find</h3><p class="muted">Compared with ${escape(item.title)}.</p>${renderItemForm(slot,null,true)}`;
+    const {better,text,changes}=compareItems({...checkContext(slot.id,weaponSet),current:item,found:candidate.item});
+    return `<h3>New find</h3><div class="verdict verdict-${better===true?'keep':better===false?'replace':'unsure'}" role="status"><strong>${text}</strong>
+      ${changes.length?`<ul class="stat-changes">${changes.map(change=>`<li class="${change.up?'up':'down'}">${change.up?'+':'−'}${change.by} ${escape(change.label.replace(/^\+ /,'').toLowerCase())}</li>`).join('')}</ul>`:''}</div>
+      <div class="controls"><button type="button" class="primary" data-action="wear-find">I’m wearing the new one</button><button type="button" data-action="cancel-find">Keep mine</button></div>`;
+  }
+  if (!item) return `<h3>Add your item</h3>${renderItemForm(slot,null,false)}`;
+  const verdict=verdictFor(slot.id,weaponSet);
+  const image=itemArt(item.base);
+  return `<div class="equipped-title">${image?`<img src="${image}" alt="">`:''}<h3>${escape(item.title)}</h3></div>${verdictPanel(verdict)}
+    <div class="controls"><button type="button" class="primary" data-action="new-find">Compare a new find</button></div>
+    <details class="edit-item" ${verdict?.verdict==='unsure'&&!item.unique&&!item.stats||pasteNote?'open':''}><summary>Edit this item</summary>${renderItemForm(slot,item,false)}</details>`;
+}
+function renderGearComparison({id,item,owned}) {
+  const verdict=owned&&verdictFor(id,weaponSet);
   const priority=item?.notes.split(/\r?\n/).filter(line=>/^\s*\d+\.\s+/.test(line)).slice(0,3);
   const reason=compareReasons[item?.type];
   return `<div class="gear-comparison" aria-label="Gear comparison">
-    <section><h3>Your item</h3>${owned?`<p><strong>${escape(owned.title)}</strong>${owned.base&&owned.base!==owned.title?`<br><small>${escape(owned.base)}</small>`:''}</p>${owned.notes?`<pre>${escape(owned.notes)}</pre>`:'<p class="muted">Add modifiers to make the comparison easier.</p>'}`:'<p class="muted">No item saved in this slot.</p>'}
-      <button type="button" data-gear-view="owned">${owned?'Edit my item':'Add my item'}</button></section>
+    <section><h3>Your item</h3>${owned?`<p><strong>${escape(owned.title)}</strong>${owned.base&&owned.base!==owned.title?`<br><small>${escape(owned.base)}</small>`:''}</p>${verdict?`<p class="verdict-line verdict-${verdict.verdict}"><strong>${verdict.title}</strong></p><p>${escape(verdict.reason)}</p>`:''}`:'<p class="muted">No item saved in this slot.</p>'}
+      <button type="button" data-gear-view="owned">${owned?'Open my item':'Add my item'}</button></section>
     <section><h3>What to look for</h3><p><strong>${escape(item?.title||'No target for this slot')}</strong></p>
       ${priority?.length?`<ul>${priority.map(line=>`<li>${escape(line.replace(/^\s*\d+\.\s+/,''))}</li>`).join('')}</ul>`:''}</section>
     ${reason?`<div class="gear-why"><h3>Why it matters</h3><p>${reason}</p></div>`:''}
   </div>`;
+}
+function upgradePanel() {
+  const list=upgradeOrder(), count=Object.keys(state.ownedGear).length;
+  if (!count) return '<section class="panel gear-next"><p>Pick a slot, copy the numbers from your item’s tooltip, and the app says whether it’s worth keeping at your level.</p></section>';
+  return `<section class="panel upgrade-list"><p class="eyebrow">Upgrade first</p>${list.length?`<ol>${list.slice(0,5).map(({id,verdict})=>`<li><button type="button" data-compare-slot="${id}"><strong>${slotLabel(id)}</strong> <span>${verdict.title}</span></button></li>`).join('')}</ol>`:'<p>Nothing you’ve added needs replacing.</p>'}
+    <p class="muted">Judged for level ${state.level}. Keep your level up to date at the top.</p></section>`;
 }
 function renderGear() {
   const showOwned=gearView==='owned';
@@ -345,30 +418,24 @@ function renderGear() {
   const stage=(preview && stages.find(stage=>stage.id===gearStage)) || automaticGearStage(stages);
   const bySlot=gearTargets(preview?stage.level:state.level);
   const slots=equipmentSlots.map(([id,label,key])=>({
-    id,label,owned:state.ownedGear[ownedSlot(id)],item:bySlot.get(key==='Weapon'||key==='Offhand'?key+weaponSet:key)
+    id,label,key,owned:state.ownedGear[ownedSlot(id)],item:bySlot.get(key==='Weapon'||key==='Offhand'?key+weaponSet:key)
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
   const nextCheck=gearTip();
-  const gearForm=`<form id="owned-gear-form" class="gear-form">
-    <label>Item name<input name="name" maxlength="100" required placeholder="e.g. Gloom Fang" value="${escape(active.owned?.title||'')}"></label>
-    <label>Item base <small>(optional)</small><input name="base" list="gear-bases" maxlength="100" placeholder="e.g. ${escape(active.item?.base||'Iron Ring')}" value="${escape(active.owned?.base||'')}"></label>
-    <datalist id="gear-bases">${Object.keys(gearImages).sort().map(base=>`<option value="${escape(base)}"></option>`).join('')}</datalist>
-    <label>Modifiers or notes <small>(optional)</small><textarea name="notes" rows="3" maxlength="1600" placeholder="e.g. Adds 8–14 Physical Damage">${escape(active.owned?.notes||'')}</textarea></label>
-    <div class="controls"><button type="submit" class="primary">Save item</button>${active.owned?'<button type="button" data-action="remove-gear">Remove item</button>':''}</div>
-  </form>`;
-  const slotMarkup=({id,label,item:target,owned})=>{
-    const item=showOwned ? owned && {...owned,src:itemArt(owned.base)} : target;
-    return `<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}"
+  const slotMarkup=({id,label,key,item:target,owned})=>{
+    const verdict=showOwned&&owned&&verdictFor(id,weaponSet);
+    const item=showOwned ? owned && {...owned,src:itemArt(owned.base)||genericArt(owned.base||target?.base||'',key.replace(/\d.*$/,'')),generic:!itemArt(owned.base)} : target;
+    return `<button type="button" class="equipment-slot slot-${id}${item?'':' empty-slot'}${verdict?` has-verdict verdict-${verdict.verdict}`:''}"
     data-gear-slot="${id}" ${item?`data-gear-key="${escape(item.key)}"`:''} aria-pressed="${active.id===id}"
-    aria-label="${escape(label+' · '+(item?.title||(showOwned?'Empty':'No recommendation')))}">
+    aria-label="${escape(label+' · '+(item?.title||(showOwned?'Empty':'No recommendation'))+(verdict?' · '+verdict.title:''))}">
     ${item?.src?`<img src="${item.src}" alt="" draggable="false" class="${item.generic?'generic':''}">`:''}
-    <span>${escape(item&&(!item.src||item.generic)?item.base||item.title:label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
+    <span>${escape(item&&(!item.src||item.generic)?item.base||(showOwned?label:item.title):label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
   };
   view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
     <div><h2>Equipment</h2><p class="muted">Character level ${state.level}${stage?` · Showing targets for ${preview?'levels ':'your level, bracket '}${stage.label}`:''}</p></div>
     <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
     <div class="controls gear-modes" aria-label="Gear view"><button data-gear-view="targets" aria-pressed="${!showOwned}">Build targets</button><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button></div>
-    ${showOwned?'':`<section class="panel gear-next"><div><p class="eyebrow">What to check next</p><h3>${nextCheck.title}</h3><p class="muted">${nextCheck.text}</p></div><button type="button" data-compare-slot="${nextCheck.slot}">Compare this slot</button></section>`}
+    ${showOwned?upgradePanel():`<section class="panel gear-next"><div><p class="eyebrow">What to check next</p><h3>${escape(nextCheck.title)}</h3><p class="muted">${escape(nextCheck.text)}</p></div><button type="button" data-compare-slot="${nextCheck.slot}">${nextCheck.action}</button></section>`}
     ${showOwned||stages.length<2&&!stage?.notes.length?'':`<section class="panel gear-plan" aria-label="Gear progression">
       <div class="controls" aria-label="Target stage"><button data-gear-stage="auto" aria-pressed="${gearStage==='auto'}">My level</button>${stages.map(entry=>`<button data-gear-stage="${entry.id}" aria-pressed="${gearStage===entry.id}">${entry.label}</button>`).join('')}</div>
       ${stage?.notes.length?`<dl>${stage.notes.map(([label,tip])=>`<div><dt>${escape(label)}</dt><dd>${escape(tip)}</dd></div>`).join('')}</dl>`:''}
@@ -380,8 +447,7 @@ function renderGear() {
       <article class="panel equipped-detail" tabindex="-1" aria-live="polite" aria-label="Selected equipment">
         <p class="eyebrow">${escape(active.label)}</p>
         ${showOwned?'':renderGearComparison(active)}
-        ${showOwned?`${active.owned?`<div class="equipped-title">${itemArt(active.owned.base)?`<img src="${itemArt(active.owned.base)}" alt="">`:''}<h3>${escape(active.owned.title)}</h3></div>`:'<h3>Add your item</h3>'}
-          ${gearForm}${active.item?`<p class="muted">Build target · ${escape(active.item.title)}</p>`:''}`:active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
+        ${showOwned?`${renderOwned(active)}`:active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
           ${gearSource(active.item)}
           ${checkbox(active.item.key,'Gear checked')}
           ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
@@ -441,8 +507,8 @@ function renderNow() {
     <section class="panel"><p class="eyebrow">Campaign</p>
       ${tasks.length?tasks.map(t=>checkbox(actKey(t.act,t.i),t.task,`Act ${t.act+1} · ${t.location}`)).join(''):'<p>Campaign checklist complete.</p>'}
       <button type="button" data-goto="Campaign">All acts</button></section>
-    <section class="panel"><p class="eyebrow">Gear check</p><h3>${tip.title}</h3><p class="muted">${tip.text}</p>
-      <button type="button" data-compare-slot="${tip.slot}">Compare this slot</button></section>
+    <section class="panel"><p class="eyebrow">Gear check</p><h3>${escape(tip.title)}</h3><p class="muted">${escape(tip.text)}</p>
+      <button type="button" data-compare-slot="${tip.slot}">${tip.action}</button></section>
   </div>`;
 }
 
@@ -539,7 +605,7 @@ view.addEventListener('click',e=>{
   }
   if (b.dataset.compareSlot) {
     if (state.tab!=='Gear') {state.tab='Gear';save();render();}
-    gearView='targets';gearStage='auto';weaponSet=1;selectedGear=b.dataset.compareSlot;
+    gearView='owned';gearStage='auto';weaponSet=1;selectedGear=b.dataset.compareSlot;candidate=null;pasteNote='';
     renderGear();
     const detail=view.querySelector('.equipped-detail');
     detail.focus({preventScroll:true});
@@ -554,10 +620,26 @@ view.addEventListener('click',e=>{
     return;
   }
   if (targetView) {
-    gearView=targetView;renderGear();
+    gearView=targetView;candidate=null;pasteNote='';renderGear();
     if (b.closest('.gear-comparison')) {
-      view.querySelector('#owned-gear-form input[name="name"]')?.focus();
+      view.querySelector('.equipped-detail')?.focus();
     } else view.querySelector(`[data-gear-view="${targetView}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if (action==='new-find') {candidate={slot:ownedSlot(selectedGear)};renderGear();view.querySelector('.equipped-detail').focus();return;}
+  if (action==='cancel-find') {candidate=null;pasteNote='';renderGear();return;}
+  if (action==='wear-find') {storeItem(candidate.item);return;}
+  if (action==='paste-item') {
+    const parsed=parseItemText(view.querySelector('#item-paste').value,bases);
+    if (!parsed) {pasteNote='That doesn’t look like a copied item. It should start with “Item Class”.';renderGear();return;}
+    pasteNote='';
+    const finding=Boolean(candidate), {slot,...item}=parsed;
+    // Rings, charms and hands have more than one slot: stay on the chosen one if it fits.
+    const group=id=>/ring/.test(id)?'ring':/^charm/.test(id)?'charm':id;
+    const fits=!slot||group(slot)===group(selectedGear)||slot==='main'&&selectedGear==='off';
+    if (finding&&!fits) {pasteNote=`That goes in ${slotLabel(slot).toLowerCase()}, not ${slotLabel(selectedGear).toLowerCase()}.`;renderGear();return;}
+    if (!fits) selectedGear=slot;
+    if (finding) {candidate.item=item;renderGear();} else storeItem(item);
     return;
   }
   if (action==='remove-gear') {
@@ -565,6 +647,7 @@ view.addEventListener('click',e=>{
     return;
   }
   if (gearSlot || targetSet) {
+    candidate=null;pasteNote='';
     if (gearSlot) selectedGear=gearSlot;
     else {weaponSet=Number(targetSet);selectedGear='main';}
     renderGear();
@@ -588,17 +671,32 @@ view.addEventListener('click',e=>{
   if (action==='zoom-in') treeView.zoom(1.3);
   if (action==='zoom-out') treeView.zoom(1/1.3);
 });
+function storeItem(item) {
+  state.ownedGear[ownedSlot(selectedGear)]=item;
+  candidate=null;save();renderGear();
+  const detail=view.querySelector('.equipped-detail');
+  detail.focus({preventScroll:true});detail.scrollIntoView({block:'nearest'});
+  if (storageOK) $('#status').textContent='Item saved on this device.';
+}
 view.addEventListener('submit',e=>{
   if (e.target.id!=='owned-gear-form') return;
   e.preventDefault();
   const form=new FormData(e.target);
-  const title=String(form.get('name')).trim();
-  if (!title) {e.target.elements.name.focus();return;}
-  const base=String(form.get('base')).trim();
-  const canonicalBase=Object.keys(gearImages).find(name=>name.toLowerCase()===base.toLowerCase());
-  state.ownedGear[ownedSlot(selectedGear)]={title,base:canonicalBase||base,notes:String(form.get('notes')).trim()};
-  save();renderGear();
-  if (storageOK) $('#status').textContent='Item saved on this device.';
+  const typed=String(form.get('base')||'').trim();
+  const known=[...Object.keys(gearImages),...Object.keys(bases?.weapons||{}),...Object.keys(bases?.flasks||{}),...build.inventory_slots.map(g=>gearItem(g).base)];
+  const base=known.find(name=>name.toLowerCase()===typed.toLowerCase())||typed;
+  const values={};
+  for (const [name,value] of form) {
+    const [key,end]=name.split(':'), number=Number(value);
+    if (['name','base','unique'].includes(key)||!(number>0)) continue;
+    if (end===undefined) values[key]=number;
+    else (values[key]??=[0,0])[end]=number;
+  }
+  // One number typed for a range means both ends.
+  for (const value of Object.values(values)) if (Array.isArray(value)) {if (!value[0]) value[0]=value[1];if (!value[1]) value[1]=value[0];}
+  const item={title:String(form.get('name')).trim()||base||slotLabel(selectedGear),base,unique:form.has('unique'),stats:values,notes:''};
+  if (e.target.dataset.finding&&candidate) {candidate.item=item;renderGear();view.querySelector('.equipped-detail').focus();}
+  else storeItem(item);
 });
 view.addEventListener('change',async e=>{
   if (e.target.id==='build-file') {
@@ -673,7 +771,7 @@ function useBuild(next, switching=false) {
   route=tree ? passiveRoute(build,tree).route : [];
   data=tree ? {...treeForBuild(build,tree),order:route.map(({step,key})=>({step,key}))} : null;
   steps=new Map(route.map(p=>[p.key,p]));
-  asc=false;selected=undefined;weaponSet=1;selectedGear='main';gearView='targets';
+  asc=false;selected=undefined;weaponSet=1;selectedGear='main';gearView='targets';candidate=null;pasteNote='';
   dressShell();
   migrateGear();
   setLevel(state.level);
@@ -682,8 +780,9 @@ function useBuild(next, switching=false) {
 }
 async function boot() {
   const stored=readStorage(activeBuildKey);
-  const [file,treeFile,iconFileList]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json'),getJSON('./assets/icons.json')]);
+  const [file,treeFile,iconFileList,baseFile]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json'),getJSON('./assets/icons.json'),getJSON('./assets/bases.json')]);
   if (file.status!=='fulfilled') throw file.reason;
+  bases=baseFile.status==='fulfilled' ? baseFile.value : null;
   icons=iconFileList.status==='fulfilled' ? iconFileList.value : null;
   tree=treeFile.status==='fulfilled' ? treeFile.value : null;
   for (let i=1;i<=100;i++) level.add(new Option(i,i));

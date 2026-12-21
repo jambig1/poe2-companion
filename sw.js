@@ -1,9 +1,9 @@
-const cacheName = 'poe2-companion-16';
+const cacheName = 'poe2-companion-17';
 // Core files are cached on install. Class artwork and other assets are
 // cached the first time they are used, so only the active class is stored.
-const files = ['./','./index.html','./style.css?v=16','./app.js?v=16','./tree.js?v=16','./build-file.js?v=16','./extras.js?v=16','./campaign.js?v=16',
+const files = ['./','./index.html','./style.css?v=17','./app.js?v=17','./tree.js?v=17','./build-file.js?v=17','./item-check.js?v=17','./extras.js?v=17','./campaign.js?v=17',
   './build-art.js','./gear-images.js','./build.json','./manifest.webmanifest', ...[
-  'tree.json','icons.json','build-art.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
+  'tree.json','icons.json','bases.json','build-art.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
 ].map(file => './assets/' + file)];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
