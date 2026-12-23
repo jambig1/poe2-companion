@@ -24,7 +24,7 @@ code{font-size:.92em;color:var(--brass)}
 /* Controls */
 button,select,.button-link{font:inherit;font-weight:500;color:var(--ink);min-height:46px;padding:8px 16px;border:0;background:var(--raised);border-radius:4px;cursor:pointer;touch-action:manipulation}
 .button-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-button:disabled{opacity:.5;cursor:default}
+button:disabled:not(.who){opacity:.5;cursor:default}
 .primary,.button-link.primary{background:var(--venom);color:#14230a;font-weight:700}
 button:active:not(:disabled){transform:translateY(1px)}
 .wide{width:100%;margin-top:12px}

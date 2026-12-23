@@ -997,6 +997,7 @@ async function boot() {
     const tab=e.target.closest('button')?.dataset.tab;
     if (tab && tab!==state.tab) {state.tab=tab;importNote='';save();render();window.scrollTo({top:0});}
   };
+  $('.who').disabled=false;
   level.onchange=e=>setLevel(Number(e.target.value));
   $('#level-down').onclick=()=>setLevel(state.level-1);
   $('#level-up').onclick=()=>setLevel(state.level+1);
