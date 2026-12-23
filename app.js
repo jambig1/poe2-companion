@@ -1,15 +1,25 @@
-import {acts} from './campaign.js?v=19';
-import {guideExtras} from './extras.js?v=19';
-import {createTree} from './tree.js?v=19';
-import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=19';
+import {acts} from './campaign.js?v=20';
+import {guideExtras} from './extras.js?v=20';
+import {createTree} from './tree.js?v=20';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=20';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
-import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=19';
+import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=20';
+import {characterSheet,itemPrompt,findPrompt,playPrompt,chatMessages,answerHTML,safeSources,adviceError} from './advisor.js?v=20';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const plain = value => String(value||'').replace(/<[^>]*>/g,'').replace(/[{}]/g,'').replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g,(_,key,label)=>label||key);
 const tabs = ['Now','Tree','Gems','Gear','Campaign','Guide','Build'];
+// Tab bar pictures, drawn on a 24px grid. Build is opened from the header.
+const tabIcons = {
+  Now:'<path d="M4 20 16.5 7.5M14 4l6-1-1 6-3.5 2.5-4-4zM4.5 14.5l5 5"/>',
+  Tree:'<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18.500" cy="18.500" r="2"/><path d="m6.500 6.500 3.600 3.600M17.500 7.400l-3.600 2.900M7.300 17.500l2.900-3.600M17 17l-3.100-3.100"/>',
+  Gems:'<path d="M7 4h10l4 6-9 11L3 10zM3 10h18M9 10l3 11 3-11-3-6z"/>',
+  Gear:'<path d="M12 3 4.500 6v5.500c0 4.500 3 7.800 7.500 9.500 4.500-1.700 7.500-5 7.500-9.500V6zM12 3v18M4.500 11.500h15"/>',
+  Campaign:'<path d="M6 21V4M6 4.500c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/>',
+  Guide:'<path d="M4 5h16v11h-9l-4.500 4v-4H4zM8 9h8M8 12h5"/>'
+};
 const view = $('#view');
 const level = $('#level');
 const activeBuildKey = 'active-build';
@@ -45,7 +55,9 @@ function loadState() {
     tab: tabs.includes(prefs.tab) ? prefs.tab : legacyTab || 'Now',
     ownedGear: prefs.ownedGear && typeof prefs.ownedGear==='object' && !Array.isArray(prefs.ownedGear) ? prefs.ownedGear : {},
     done: prefs.done && typeof prefs.done==='object' ? prefs.done : {},
-    act: Math.min(acts.length-1,Math.max(0,Number(prefs.act)||0))
+    act: Math.min(acts.length-1,Math.max(0,Number(prefs.act)||0)),
+    asks: Array.isArray(prefs.asks) ? prefs.asks.filter(entry=>entry?.q&&entry.a).slice(-8) : [],
+    playGuide: prefs.playGuide?.text ? prefs.playGuide : null
   };
 }
 const save = () => {
@@ -92,6 +104,14 @@ function iconSrc(file) {
   },()=>iconPacks.set(pack,{})));
   return '';
 }
+// Names and descriptions from the game files (see tools/build-gems.py).
+let gemInfo=null;
+const gemText = id => gemInfo?.[id.split('/').at(-1)]?.[1]||'';
+// The first sentences only, for lists where the full text would crowd out the rest.
+const gemBrief = id => {
+  const [first='',...rest]=gemText(id).match(/[^.]+\.?/g)||[];
+  return rest.reduce((text,next)=>text.length+next.length<=150?text+next:text+'\u0000',first).split('\u0000')[0];
+};
 function art(key, variant='') {
   const match=buildArt[key];
   if (!match) {
@@ -104,6 +124,7 @@ function art(key, variant='') {
   return `<span class="build-art ${variant}" aria-hidden="true" style="--art-x:${column/7*100}%;--art-y:${row/(artRows-1)*100}%;--art-rows:${artRows*100}%"></span>`;
 }
 function gemName(id) {
+  if (gemInfo?.[id.split('/').at(-1)]) return gemInfo[id.split('/').at(-1)][0];
   if (buildArt[id]) return buildArt[id][2];
   const player=id.match(/SkillGemPlayerDefault(\w+)$/);
   if (player) return `${player[1]} attack (default)`;
@@ -116,15 +137,16 @@ function gemName(id) {
 }
 
 /* ---------- Tree ---------- */
+const nodeStats = key => (data?.nodes[key]?.stats||[]).map(plain).join('. ');
+const statLines = key => {const stats=data?.nodes[key]?.stats||[];return stats.length?`<ul class="stat-lines">${stats.map(line=>`<li>${escape(plain(line))}</li>`).join('')}</ul>`:'';};
 function syncTree(snap=false, animate=true) {
-  const next=sceneNext();
-  const allNext=nextGlobal();
-  const sceneSteps=sceneRoute();
+  const next=sceneNext(), allNext=nextGlobal(), sceneSteps=sceneRoute();
   const count=sceneSteps.filter(complete).length;
-  $('#tree-top').innerHTML=`<div class="heading"><div><p class="eyebrow">${asc?escape(ascName())+' Ascendancy':escape(build.className)+' passive tree'}</p><h2>${next?escape(allocationName(next)):'Route complete'}</h2></div><div class="controls">${next?'<button class="primary" data-action="mark-next">Mark allocated</button>':''}<button data-action="next-world">Next in build</button></div></div>
-  <p class="muted">${next?`Step ${next.step} of ${route.length} · `:''}${count}/${sceneSteps.length} ${asc?'Ascendancy':'passive'} points allocated${allNext&&next!==allNext?` · Next unchecked entry is ${allNext.step}`:''}</p>`;
+  $('#tree-top').innerHTML=`<div class="heading"><div><h2>${next?escape(allocationName(next)):'Route complete'}</h2>
+    <p class="muted">${next?`Step ${next.step} of ${route.length}. `:''}${count} of ${sceneSteps.length} ${asc?'Ascendancy':'passive'} points taken.</p></div>
+    <div class="controls">${next?'<button class="primary" data-action="mark-next">Mark as taken</button>':''}${allNext&&next!==allNext?`<button data-action="next-world">Go to step ${allNext.step}</button>`:''}</div></div>${next?statLines(next.key):''}`;
   for (const button of view.querySelectorAll('[data-scene]')) button.setAttribute('aria-pressed',String((button.dataset.scene==='asc')===asc));
-  $('#sequence-list').innerHTML=sceneSteps.map(p=>`<div class="row"><div class="grow">${checkbox(markKey(p.step),p.step+'. '+allocationName(p))}</div><button data-node="${p.key}" aria-label="Show step ${p.step} on the tree">Show</button></div>`).join('');
+  $('#sequence-list').innerHTML=sceneSteps.map(p=>`<div class="row step-row">${checkbox(markKey(p.step),p.step+'. '+allocationName(p),nodeStats(p.key))}<button data-node="${p.key}" aria-label="Show step ${p.step} on the tree">Show</button></div>`).join('');
   showDetails();
   treeView.update({scene:asc,allocated:new Set(route.filter(complete).map(p=>p.key)),next:next?.key,selected,animate},snap);
 }
@@ -133,15 +155,15 @@ function showDetails() {
   const allocation=steps.get(selected);
   const panel=$('#tree-details');
   if (!node) {
-    panel.innerHTML='<p class="muted">Tap a node or choose a step from the allocation list to read its bonuses.</p>';
+    panel.innerHTML='<p class="muted">Tap any point to read what it does.</p>';
     return;
   }
   const bonuses=node.stats.map(s=>`<li>${escape(plain(s))}</li>`).join('');
   const note=allocation ? plain(allocation.export.additional_text).replace(/^\s*Allocation Step #\d+\s*/,'').trim() : '';
-  panel.innerHTML=`<div class="heading"><h3>${escape(node.name)}</h3>${allocation?`<small>Step ${allocation.step} · ${complete(allocation)?'Allocated':'Recommended'}</small>`:''}</div>
+  panel.innerHTML=`<div class="heading"><h3>${escape(node.name)}</h3>${allocation?`<small>Step ${allocation.step}, ${complete(allocation)?'taken':'in the guide'}</small>`:''}</div>
     ${bonuses?`<ul>${bonuses}</ul>`:'<p class="muted">No passive bonuses listed for this node.</p>'}
     ${node.variants?.length?`<details><summary>Game data variants</summary><ol>${node.variants.map(stats=>`<li>${stats.map(stat=>escape(plain(stat))).join('<br>')}</li>`).join('')}</ol></details>`:''}
-    ${note?`<pre>${escape(note)}</pre>`:''}${allocation?checkbox(markKey(allocation.step),'Allocated in game'):''}`;
+    ${note?`<pre>${escape(note)}</pre>`:''}${allocation?checkbox(markKey(allocation.step),'I’ve taken this point'):''}`;
 }
 function renderTree() {
   if (!data) {
@@ -155,14 +177,13 @@ function renderTree() {
   const next=nextGlobal();
   if (next) asc=isAsc(next.key);
   selected=sceneNext()?.key;
-  view.innerHTML=`<div class="panel"><div id="tree-top"></div>
-    <div class="row tree-actions"><div class="controls"><button data-scene="passive">Passive tree</button><button data-scene="asc">Ascendancy</button></div>
-    <div class="controls"><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="overview">Overview</button><button data-action="focus">Focus next</button></div></div>
-    <div class="legend"><span class="gold">Recommended</span><span class="done">Allocated</span><span class="next-dot">Next point</span><small>Drag to pan · Pinch to zoom</small></div>
-    <div class="viewport"><canvas id="tree" tabindex="0" aria-label="Passive skill tree. Pan with arrow keys and zoom with plus or minus. The allocation list provides keyboard access to recommended nodes."></canvas></div>
+  view.innerHTML=`<section class="panel tree-panel"><div id="tree-top"></div>
+    <div class="segment" aria-label="Tree"><button data-scene="passive">Passive tree</button><button data-scene="asc">${escape(ascName())}</button></div>
+    <div class="viewport"><canvas id="tree" tabindex="0" aria-label="Passive skill tree. Pan with arrow keys and zoom with plus or minus. The step list below gives keyboard access to the guide’s points."></canvas>
+      <div class="map-tools"><button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="overview">All</button><button data-action="focus">Next</button></div></div>
+    <div class="legend"><span class="gold">In the guide</span><span class="done">Taken</span><span class="next-dot">Next</span></div>
     <div id="tree-details" class="tree-details" aria-live="polite"></div>
-    <details id="sequence" ${sequenceOpen?'open':''}><summary>Allocation steps</summary><div id="sequence-list"></div></details>
-    <small>Game geometry, artwork and bonuses from GGG’s official tree export.</small></div>`;
+    <details id="sequence" ${sequenceOpen?'open':''}><summary>All steps in order</summary><div id="sequence-list"></div></details></section>`;
   $('#sequence').ontoggle=e=>{sequenceOpen=e.target.open;};
   treeView=createTree($('#tree'),data,key=>{
     selected=key;showDetails();
@@ -175,11 +196,11 @@ function renderTree() {
 const actKey = (act,i) => `campaign-${act+1}-${i+1}`;
 const actDone = (act,tasks) => tasks.filter((_,i)=>state.done[actKey(act,i)]).length;
 function renderCampaign() {
-  const [name,tasks]=acts[state.act];
-  view.innerHTML=`<div class="panel"><div class="controls" aria-label="Select act">${acts.map(([,tasks],i)=>`<button data-act="${i}" aria-pressed="${state.act===i}">Act ${i+1} · ${actDone(i,tasks)}/${tasks.length}</button>`).join('')}</div></div>
-    <div class="panel"><div class="heading"><h2>Act ${state.act+1} · ${name}</h2><span class="muted">${actDone(state.act,tasks)}/${tasks.length} complete</span></div>
+  const [name,tasks]=acts[state.act], count=actDone(state.act,tasks);
+  view.innerHTML=`<div class="chips act-chips" aria-label="Select act">${acts.map(([,tasks],i)=>`<button data-act="${i}" aria-pressed="${state.act===i}">Act ${i+1}<small>${actDone(i,tasks)} of ${tasks.length}</small></button>`).join('')}</div>
+    <section class="panel"><h2>${name}</h2><p class="muted">Permanent rewards and main steps in act ${state.act+1}. ${count===tasks.length?'All done.':`${tasks.length-count} left.`}</p>
     ${tasks.map(([task,location],i)=>checkbox(actKey(state.act,i),task,location)).join('')}
-    <p><a href="https://waypost.gg/poe-2/campaign">Campaign reference</a> · <a href="https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/">Permanent rewards</a></p></div>`;
+    <p class="links"><a href="https://waypost.gg/poe-2/campaign">Campaign walkthrough</a><a href="https://www.poe2forge.com/guides/path-of-exile-2-permanent-bonuses/">All permanent rewards</a></p></section>`;
 }
 
 /* ---------- Gems ---------- */
@@ -211,16 +232,16 @@ function gemDiff(fromPos,toPos) {
   };
 }
 function gemDiffList(diff) {
-  const item=(cls,text,id,variant='support-art')=>`<li class="${cls}">${art(id,variant)}<span>${text}</span></li>`;
+  const item=(cls,text,id,variant='support-art')=>`<li class="${cls}">${art(id,variant)}<span>${text}${cls==='gain'&&gemText(id)?`<small class="what">${escape(gemBrief(id))}</small>`:''}</span></li>`;
   const sup=k=>k.split('|');
   const family=k=>{const [g,id]=sup(k);return g+'|'+gemName(id).replace(/ [IVX]+$/,'');};
   const upgrades=diff.removedSupports.map(old=>[old,diff.addedSupports.find(k=>family(k)===family(old))]).filter(([,k])=>k);
   const paired=new Set(upgrades.flat());
   const rows=[
-    ...upgrades.map(([old,k])=>{const [g,s]=sup(k);return item('gain',`<strong>Upgrade</strong> ${escape(gemName(sup(old)[1]))} → ${escape(gemName(s))} <small>on ${escape(gemName(g))}</small>`,s);}),
-    ...diff.addedSkills.map(id=>item('gain','<strong>Add skill</strong> '+escape(gemName(id)),id,'')),
-    ...diff.removedSkills.map(id=>item('loss','<strong>Drop skill</strong> '+escape(gemName(id)),id,'')),
-    ...diff.addedSupports.filter(k=>!paired.has(k)).map(k=>{const [g,s]=sup(k);return item('gain',`<strong>Add support</strong> ${escape(gemName(s))} <small>on ${escape(gemName(g))}</small>`,s);}),
+    ...upgrades.map(([old,k])=>{const [g,s]=sup(k);return item('gain',`<strong>Upgrade</strong> ${escape(gemName(sup(old)[1]))} to ${escape(gemName(s))} <small>on ${escape(gemName(g))}</small>`,s);}),
+    ...diff.addedSkills.map(id=>item('gain','<strong>Add</strong> '+escape(gemName(id)),id,'')),
+    ...diff.removedSkills.map(id=>item('loss','<strong>Drop</strong> '+escape(gemName(id)),id,'')),
+    ...diff.addedSupports.filter(k=>!paired.has(k)).map(k=>{const [g,s]=sup(k);return item('gain',`<strong>Add</strong> ${escape(gemName(s))} <small>on ${escape(gemName(g))}</small>`,s);}),
     ...diff.removedSupports.filter(k=>!paired.has(k)).map(k=>{const [g,s]=sup(k);return item('loss',`<strong>Remove</strong> ${escape(gemName(s))} <small>from ${escape(gemName(g))}</small>`,s);})
   ];
   return rows.length?`<ul class="gem-diff">${rows.join('')}</ul>`:'<p class="muted">No gem changes.</p>';
@@ -229,10 +250,9 @@ function gemChangesPanel(compact=false) {
   const pos=state.level, bracket=gemBracket(pos);
   const current=bracket.prev!==null?gemDiff(bracket.prev,pos):null;
   const upcoming=bracket.next!==null?gemDiff(pos,bracket.next):null;
-  return `<section class="panel gem-changes"><p class="eyebrow">Gem changes</p>
-    ${current?`<h3>Since level ${bracket.start}</h3>${gemDiffList(current)}`:`<h3>Starting setup</h3><p class="muted">Socket the skills ${compact?'on the Gems tab':'below'} as you find them.</p>`}
-    ${upcoming?`<details ${bracket.next-pos<=3?'open':''}><summary>Next change at level ${bracket.next}</summary>${gemDiffList(upcoming)}</details>`:'<p class="muted">This is the final setup in the guide.</p>'}
-    ${compact?'<button type="button" data-goto="Gems">Open full gem setup</button>':''}</section>`;
+  return `<section class="panel gem-changes"><div class="heading"><h2>${current?`Gem changes from level ${bracket.start}`:'Your first gems'}</h2>${compact?'<button type="button" class="quiet" data-goto="Gems">All gems</button>':''}</div>
+    ${current?gemDiffList(current):`<p class="muted">Socket the skills ${compact?'on the Gems tab':'below'} as you find them.</p>`}
+    ${upcoming?`<details ${bracket.next-pos<=3?'open':''}><summary>Coming at level ${bracket.next}</summary>${gemDiffList(upcoming)}</details>`:'<p class="muted">This is the guide’s final setup.</p>'}</section>`;
 }
 function renderGems() {
   const gems=[...new Map(build.skills.filter(atLevel).map(g=>[JSON.stringify(g),g])).values()];
@@ -240,11 +260,12 @@ function renderGems() {
   const fresh=bracket.prev!==null?gemDiff(bracket.prev,state.level):null;
   const isNew=(skill,support)=>fresh&&(support?fresh.newSupportKeys.has(skill+'|'+support):fresh.addedSkills.includes(skill));
   const badge='<em class="new-badge">New</em>';
-  view.innerHTML=`<div class="panel"><div class="heading"><h2>Gem setup</h2><span class="muted">Character level ${state.level}${bracket.start?` · Build bracket ${bracket.start}–${bracket.end}`:''}</span></div>
-    ${gemChangesPanel()}
-    <div class="grid">${gems.map(g=>`<article class="panel${isNew(g.id)?' is-new':''}"><div class="art-heading">${art(g.id)}<h3>${escape(gemName(g.id))}</h3>${isNew(g.id)?badge:''}</div>${checkbox('gem'+g.id,'Skill ready')}
-    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id),isNew(g.id,s.id)&&!isNew(g.id)?'Support · new this bracket':'Support',art(s.id,'support-art'))).join('')}
-    ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>No gem setup in the export for this level.</p>'}</div></div>`;
+  view.innerHTML=`${gemChangesPanel()}
+    <h2 class="section-title">Skills at level ${state.level}</h2><p class="muted">Tick each gem once it’s socketed.</p>
+    <div class="gem-list">${gems.map(g=>`<article class="panel gem${isNew(g.id)?' is-new':''}"><div class="gem-head">${checkbox('gem'+g.id,gemName(g.id),'',art(g.id))}${isNew(g.id)?badge:''}</div>
+    ${gemText(g.id)?`<p class="gem-text">${escape(gemText(g.id))}</p>`:''}
+    ${(g.support_skills||[]).filter(atLevel).map(s=>checkbox(g.id+s.id,gemName(s.id)+(isNew(g.id,s.id)&&!isNew(g.id)?' (new)':''),gemText(s.id),art(s.id,'support-art'))).join('')}
+    ${g.additional_text?`<pre>${escape(plain(g.additional_text))}</pre>`:''}</article>`).join('')||'<p>The build file has no gems for this level.</p>'}</div>`;
 }
 
 /* ---------- Gear ---------- */
@@ -268,7 +289,7 @@ function gearStages() {
   });
 }
 const automaticGearStage = stages => [...stages].reverse().find(stage=>stage.level<=state.level)||stages[0];
-let weaponSet=1, selectedGear='main', gearView='targets', gearStage='auto';
+let weaponSet=1, selectedGear='main', gearView='owned', gearStage='auto';
 const ownedSlot = id => ['main','off'].includes(id) ? id+'-'+weaponSet : id;
 // Slot pictures when the exact item has no icon, so every slot shows something.
 const slotIcons = {Helm:'helmet',BodyArmour:'body',Gloves:'gloves',Boots:'boots',Ring:'ring',Amulet:'amulet',Belt:'belt',Trinket:'charm'};
@@ -337,11 +358,84 @@ let reader=null, photo={busy:'',note:'',error:false};
 async function connectReader() {
   try {
     const sample=await window.claude?.use?.('sample');
-    if (!sample||!(await sample.limits()).images) return;
-    reader=sample;
-    if (state?.tab==='Gear'&&gearView==='owned'&&!document.activeElement?.matches('input,textarea,select')) renderGear();
+    if (!sample) return;
+    const limits=await sample.limits();
+    adviser=sample;canSearch=Boolean(limits.webSearch);
+    if (limits.images) reader=sample;
+    if (state&&['Now','Gear','Guide'].includes(state.tab)&&!document.activeElement?.matches('input,textarea,select')) render();
   } catch {}
 }
+/* Advice: Claude explains items, writes the play guide and answers questions. */
+let adviser=null, canSearch=false, advice=null, askDraft='';
+const resistNames=[['fire','Fire'],['cold','Cold'],['lightning','Lightning'],['chaos','Chaos']];
+const wornItems = () => equipmentSlots.map(([id,label])=>({id,label,item:state.ownedGear[['main','off'].includes(id)?id+'-1':id]})).filter(({item})=>item);
+const itemStats = item => item.stats||parseMods(item.notes)||{};
+function gearResists() {
+  const total={fire:0,cold:0,lightning:0,chaos:0};
+  for (const {item} of wornItems()) {
+    const stats=itemStats(item);
+    for (const key of Object.keys(total)) total[key]+=(Number(stats[key])||0)+(key==='chaos'?0:Number(stats.allRes)||0);
+  }
+  return total;
+}
+const itemWords = item => [item.title,item.base&&item.base!==item.title?item.base:'',item.unique?'(unique)':'',item.notes||Object.entries(itemStats(item)).map(([key,value])=>`${fieldLabel(key)}: ${Array.isArray(value)?value.join('-'):value}`).join('\n')].filter(Boolean).join('\n');
+const oneLine = text => String(text).split(/\n+/).map(line=>line.trim()).filter(Boolean).join('; ');
+const htmlWords = html => {const doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('.what').forEach(node=>node.remove());return [...doc.querySelectorAll('li')].map(li=>li.textContent.trim()).join('; ')||'none';};
+function sheet() {
+  const bracket=gemBracket(), resists=gearResists();
+  const gems=[...new Map(build.skills.filter(atLevel).map(g=>[g.id,g])).values()];
+  return characterSheet({
+    level:state.level,className:build.className,ascendancy:ascName(),build:extras?.title||build.name,author:extras?.author||build.author,
+    notes:plain(build.description).trim(),
+    skills:gems.map(g=>({name:gemName(g.id),text:gemText(g.id),supports:(g.support_skills||[]).filter(atLevel).map(s=>gemName(s.id))})),
+    nextGems:bracket.next?{level:bracket.next,text:htmlWords(gemDiffList(gemDiff(state.level,bracket.next)))}:null,
+    points:`${route.filter(complete).length} of ${route.length}`,
+    passives:route.filter(p=>!complete(p)).slice(0,5).map(p=>`${allocationName(p)}: ${nodeStats(p.key)}`),
+    gear:wornItems().map(({id,label,item})=>{const verdict=verdictFor(id);return `${label}: ${oneLine(itemWords(item)).slice(0,500)}${verdict?` [app's score: ${verdict.title}]`:''}`;}),
+    targets:equipmentSlots.map(([id,label])=>{const item=wearableTarget(id);return item?`${label}: ${item.title}. ${oneLine(item.notes).slice(0,260)}`:'';}),
+    resists:resistNames.map(([key,label])=>`${label} ${resists[key]}%`).join(', ')
+  });
+}
+// One question at a time. The answer streams into [data-answer], wherever the
+// view currently shows it, and `keep` stores it once it is complete.
+async function consult(id, input, keep, search=false) {
+  if (!adviser||advice?.busy) return;
+  const key=storageKey, controller=new AbortController(), run={id,busy:true,text:'',error:'',controller};
+  advice=run;render();
+  try {
+    const result=await adviser(input,{signal:controller.signal,cache:false,...(search&&canSearch?{webSearch:true}:{}),
+      onText:({text})=>{run.text=text;const box=view.querySelector(`[data-answer="${CSS.escape(id)}"]`);if (box) box.innerHTML=answerHTML(text);}});
+    if (!result?.text?.trim()) throw new Error('empty');
+    run.busy=false;advice=null;
+    if (key===storageKey) {keep({text:result.text.slice(0,6000),level:state.level,sources:safeSources(result.sources)});save();}
+  } catch (error) {
+    run.busy=false;
+    if (controller.signal.aborted) advice=null;
+    else run.error=adviceError(error);
+  }
+  if (!document.activeElement?.matches('#view input:not([type=checkbox]),#view textarea')) render();
+  else view.querySelector(`[data-advice="${CSS.escape(id)}"]`)?.replaceWith(document.createRange().createContextualFragment(adviceBox(id)));
+}
+const answerBlock = ({text,sources}) => `<div class="answer">${answerHTML(text)}${sources?.length?`<p class="sources">Sources: ${sources.map(s=>`<a href="${escape(s.url)}" target="_blank" rel="noopener">${escape(s.title)}</a>`).join(', ')}</p>`:''}</div>`;
+// The answer area for one question: running, failed, finished or a button to ask.
+function adviceBox(id, saved=null, action='', label='') {
+  const mine=advice?.id===id?advice:null;
+  if (mine?.busy) return `<div class="advice" data-advice="${id}"><p class="thinking" role="status">Claude is ${canSearch&&/^ask|^play/.test(id)?'looking this up':'thinking'}…</p><div class="answer" data-answer="${id}">${answerHTML(mine.text)}</div><button type="button" class="quiet" data-action="stop-advice">Stop</button></div>`;
+  const error=mine?.error?`<p class="import-note error" role="status">${escape(mine.error)}</p>`:'';
+  const button=(text,cls='')=>adviser&&action?`<button type="button" class="${cls}" data-action="${action}" ${advice?.busy?'disabled':''}>${text}</button>`:'';
+  if (saved?.text) return `<div class="advice" data-advice="${id}">${answerBlock(saved)}${error}<div class="advice-foot"><small>Claude’s opinion at level ${saved.level}. It can be wrong.</small>${button('Ask again','quiet')}</div></div>`;
+  return error||button('x')?`<div class="advice" data-advice="${id}">${error}${button(label,'wide')}</div>`:`<div data-advice="${id}"></div>`;
+}
+function askQuestion(question) {
+  const text=question.trim().slice(0,600);
+  if (!text||!adviser||advice?.busy) return;
+  askDraft='';
+  if (state.tab!=='Guide') {state.tab='Guide';window.scrollTo({top:0});}
+  const history=state.asks;
+  consult('ask',chatMessages(sheet(),history,text),answer=>{state.asks=[...history,{q:text,a:answer.text,level:answer.level,sources:answer.sources}].slice(-8);},true);
+  if (advice) {advice.question=text;render();}
+}
+const askForm = placeholder => adviser?`<form id="ask-form" class="ask-form"><label class="visually-hidden" for="ask-input">Ask Claude about your character</label><textarea id="ask-input" name="q" rows="1" maxlength="600" placeholder="${escape(placeholder)}">${escape(askDraft)}</textarea><button type="submit" class="primary" ${advice?.busy?'disabled':''}>Ask</button></form>`:'';
 async function shrinkPhoto(file) {
   const url=URL.createObjectURL(file);
   try {
@@ -417,7 +511,7 @@ const upgradeOrder = () => equipmentSlots.map(([id])=>({id,verdict:verdictFor(id
   .sort((a,b)=>a.verdict.ratio-(a.id==='main'?.25:0)-b.verdict.ratio+(b.id==='main'?.25:0));
 function gearTip() {
   const saved=id=>state.ownedGear[['main','off'].includes(id)?id+'-1':id];
-  if (!saved('main')) return {slot:'main',view:'owned',action:'Add my weapon',title:'Check your weapon',text:'Copy a few numbers from its tooltip and the app will tell you whether to keep it.'};
+  if (!saved('main')) return {slot:'main',view:'owned',action:'Add my weapon',title:'Check your weapon',text:`${reader?'Take a photo of it':'Copy a few numbers from its tooltip'} and the app will tell you whether to keep it.`};
   const [worst]=upgradeOrder();
   if (worst) return {slot:worst.id,view:'owned',action:'See why',title:`Upgrade your ${slotLabel(worst.id).toLowerCase()} first`,text:worst.verdict.reason};
   const missing=equipmentSlots.find(([id])=>!saved(id)&&wearableTarget(id));
@@ -461,35 +555,41 @@ function renderOwned(slot) {
     const {better,text,changes}=compareItems({...checkContext(slot.id,weaponSet),current:item,found:candidate.item});
     return `<h3>New find</h3><div class="verdict verdict-${better===true?'keep':better===false?'replace':'unsure'}" role="status"><strong>${text}</strong>
       ${(item.unique||candidate.item.unique)?'<p>Based on numbers only. A unique’s special effect isn’t counted.</p>':''}${changes.length?`<ul class="stat-changes">${changes.map(change=>`<li class="${change.up?'up':'down'}">${change.up?'+':'−'}${change.by} ${escape(change.label.replace(/^\+ /,'').toLowerCase())}</li>`).join('')}</ul>`:''}</div>
-      <p><strong>${escape(candidate.item.title)}</strong></p>${photoRead(candidate.item)}
+      <p><strong class="${candidate.item.unique?'unique-name':''}">${escape(candidate.item.title)}</strong></p>${adviceBox('find',candidate.advice,'explain-find','Ask Claude which to wear')}${photoRead(candidate.item)}
       <div class="controls"><button type="button" class="primary" data-action="wear-find">I’m wearing the new one</button><button type="button" data-action="cancel-find">Keep mine</button></div>`;
   }
   if (!item) return `<h3>Add your item</h3>${renderItemForm(slot,null,false)}`;
   const verdict=verdictFor(slot.id,weaponSet);
   const image=ownedArt(item);
-  return `<div class="equipped-title">${image?`<img src="${image}" alt="">`:''}<h3>${escape(item.title)}</h3></div>${verdictPanel(verdict)}${photoRead(item)}
-    <div class="controls"><button type="button" class="primary" data-action="new-find">Compare a new find</button></div>
+  return `<div class="equipped-title">${image?`<img src="${image}" alt="">`:''}<div><h3 class="${item.unique?'unique-name':''}">${escape(item.title)}</h3>${item.base&&item.base!==item.title?`<small>${escape(item.base)}</small>`:''}</div></div>${verdictPanel(verdict)}${adviceBox('item-'+ownedSlot(slot.id),item.advice,'explain-item','Ask Claude about this item')}${photoRead(item)}
+    <button type="button" class="primary wide" data-action="new-find">Compare a new find</button>
     <details class="edit-item" ${verdict?.verdict==='unsure'&&!item.unique&&!item.stats||pasteNote||photo.single&&(photo.busy||photo.error)?'open':''}><summary>Edit this item</summary>${renderItemForm(slot,item,false)}</details>`;
 }
-function renderGearComparison({id,item,owned}) {
-  const verdict=owned&&verdictFor(id,weaponSet);
-  const priority=item?.notes.split(/\r?\n/).filter(line=>/^\s*\d+\.\s+/.test(line)).slice(0,3);
-  const reason=compareReasons[item?.type];
-  return `<div class="gear-comparison" aria-label="Gear comparison">
-    <section><h3>Your item</h3>${owned?`<p><strong>${escape(owned.title)}</strong>${owned.base&&owned.base!==owned.title?`<br><small>${escape(owned.base)}</small>`:''}</p>${verdict?`<p class="verdict-line verdict-${verdict.verdict}"><strong>${verdict.title}</strong></p><p>${escape(verdict.reason)}</p>`:''}`:'<p class="muted">No item saved in this slot.</p>'}
-      <button type="button" data-gear-view="owned">${owned?'Open my item':'Add my item'}</button></section>
-    <section><h3>What to look for</h3><p><strong>${escape(item?.title||'No target for this slot')}</strong></p>
-      ${priority?.length?`<ul>${priority.map(line=>`<li>${escape(line.replace(/^\s*\d+\.\s+/,''))}</li>`).join('')}</ul>`:''}</section>
-    ${reason?`<div class="gear-why"><h3>Why it matters</h3><p>${reason}</p></div>`:''}
-  </div>`;
+function renderTarget({id,item,owned}) {
+  if (!item) return '<h3>Nothing here yet</h3><p class="muted">The guide leaves this slot empty at this stage.</p>';
+  const verdict=owned&&verdictFor(id,weaponSet), reason=compareReasons[item.type];
+  return `<div class="equipped-title">${item.src?`<img src="${item.src}" alt="">`:''}<div><h3>${escape(item.title)}</h3><small>What the guide wears</small></div></div>
+    ${item.notes?`<pre class="tooltip">${escape(item.notes)}</pre>`:''}
+    <div class="gear-comparison">${owned?`<p>You’re wearing <strong>${escape(owned.title)}</strong>.${verdict?` <strong class="tone verdict-${verdict.verdict}">${verdict.title}.</strong>`:''}</p>`:'<p class="muted">You haven’t added yours yet.</p>'}
+      <button type="button" class="wide" data-gear-view="owned">${owned?'Open my item':'Add my item'}</button></div>
+    ${reason?`<h4>How to choose</h4><p>${reason}</p>`:''}${gearSource(item)}
+    ${checkbox(item.key,'I have something this good')}`;
+}
+function photoPanel() {
+  const message=photo.note&&!photo.single?`<p class="import-note ${photo.error?'error':''}" role="status">${escape(photo.note)}</p>`:'';
+  if (reader) return `<div class="photo-many">${photoButton('Add gear from photos',true)}<p class="muted">One item’s details per photo. Pick several at once.</p>${message}</div>`;
+  return Object.keys(state.ownedGear).length?'':'<p class="muted">Tap a slot and copy in the numbers from your item to see if it’s worth keeping.</p>';
 }
 function upgradePanel() {
-  const pictures=reader?`<div class="photo-many">${photoButton('Add gear from photos',true)}<p class="muted">One item’s tooltip per photo. Pick several at once and each goes in its slot.</p></div>`:'';
-  const message=photo.note&&!photo.single?`<p class="import-note ${photo.error?'error':''}" role="status">${escape(photo.note)}</p>`:'';
-  const list=upgradeOrder(), count=Object.keys(state.ownedGear).length;
-  if (!count) return `<section class="panel"><p>${reader?'Photograph your items, or pick a slot and type the numbers in. The app says whether each one is':'Pick a slot, copy the numbers from your item’s tooltip, and the app says whether it’s'} worth keeping at your level.</p>${pictures}${message}</section>`;
-  return `<section class="panel upgrade-list"><p class="eyebrow">Upgrade first</p>${list.length?`<ol>${list.slice(0,5).map(({id,verdict})=>`<li><button type="button" data-compare-slot="${id}"><strong>${slotLabel(id)}</strong> <span>${verdict.title}</span></button></li>`).join('')}</ol>`:'<p>Nothing you’ve added needs replacing.</p>'}
-    <p class="muted">Judged for level ${state.level}. Keep your level up to date at the top.</p>${pictures}${message}</section>`;
+  if (!wornItems().length) return '';
+  const list=upgradeOrder();
+  return `<section class="panel upgrade-list"><h2>Upgrade first</h2>${list.length?`<ol>${list.slice(0,5).map(({id,verdict})=>`<li><button type="button" data-compare-slot="${id}"><strong>${slotLabel(id)}</strong> <span class="tone verdict-${verdict.verdict}">${verdict.title}</span></button></li>`).join('')}</ol>`:'<p>Nothing you’ve added needs replacing.</p>'}</section>
+    <section class="panel">${resistPanel()}</section>`;
+}
+function resistPanel() {
+  const total=gearResists(), low=[...resistNames].filter(([key])=>key!=='chaos').sort((a,b)=>total[a[0]]-total[b[0]])[0];
+  return `<h2>Resistances from gear</h2><div class="resists">${resistNames.map(([key,label])=>`<div class="resist resist-${key}"><span>${label}</span><i><b style="width:${Math.max(0,Math.min(100,total[key]/75*100))}%"></b></i><strong>${total[key]}%</strong></div>`).join('')}</div>
+    <p class="muted">${low[1]} is your weakest element. This counts only the items you’ve added (${wornItems().length} so far). The full bar is the usual 75% cap; your character sheet has the true total.</p>`;
 }
 function renderGear() {
   const showOwned=gearView==='owned';
@@ -501,7 +601,6 @@ function renderGear() {
     id,label,key,owned:state.ownedGear[ownedSlot(id)],item:bySlot.get(key==='Weapon'||key==='Offhand'?key+weaponSet:key)
   }));
   const active=slots.find(slot=>slot.id===selectedGear)||slots[0];
-  const nextCheck=gearTip();
   const slotMarkup=({id,label,key,item:target,owned})=>{
     const verdict=showOwned&&owned&&verdictFor(id,weaponSet);
     const item=showOwned ? owned && {...owned,src:ownedArt(owned)||genericArt(owned.base||target?.base||'',key.replace(/\d.*$/,'')),generic:!ownedArt(owned)} : target;
@@ -511,50 +610,46 @@ function renderGear() {
     ${item?.src?`<img src="${item.src}" alt="" draggable="false" class="${item.generic?'generic':''}">`:''}
     <span>${escape(item&&(!item.src||item.generic)?item.base||(showOwned?label:item.title):label)}</span><i class="gear-check" aria-hidden="true" ${!showOwned&&item&&state.done[item.key]?'':'hidden'}>✓</i></button>`;
   };
-  view.innerHTML=`<div class="panel equipment-panel"><div class="heading">
-    <div><h2>Equipment</h2><p class="muted">Character level ${state.level}${stage?` · Showing targets for ${preview?'levels ':'your level, bracket '}${stage.label}`:''}</p></div>
-    <div class="controls" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}">Set I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}">Set II</button></div></div>
-    <div class="controls gear-modes" aria-label="Gear view"><button data-gear-view="targets" aria-pressed="${!showOwned}">Build targets</button><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button></div>
-    ${showOwned?upgradePanel():`<section class="panel gear-next"><div><p class="eyebrow">What to check next</p><h3>${escape(nextCheck.title)}</h3><p class="muted">${escape(nextCheck.text)}</p></div><button type="button" data-compare-slot="${nextCheck.slot}">${nextCheck.action}</button></section>`}
-    ${showOwned||stages.length<2&&!stage?.notes.length?'':`<section class="panel gear-plan" aria-label="Gear progression">
-      <div class="controls" aria-label="Target stage"><button data-gear-stage="auto" aria-pressed="${gearStage==='auto'}">My level</button>${stages.map(entry=>`<button data-gear-stage="${entry.id}" aria-pressed="${gearStage===entry.id}">${entry.label}</button>`).join('')}</div>
-      ${stage?.notes.length?`<dl>${stage.notes.map(([label,tip])=>`<div><dt>${escape(label)}</dt><dd>${escape(tip)}</dd></div>`).join('')}</dl>`:''}
-    </section>`}
+  view.innerHTML=`<div class="segment gear-modes" aria-label="Gear view"><button data-gear-view="owned" aria-pressed="${showOwned}">My gear</button><button data-gear-view="targets" aria-pressed="${!showOwned}">Guide’s gear</button></div>
+    ${showOwned?photoPanel():stages.length>1?`<div class="chips" aria-label="Target stage"><button data-gear-stage="auto" aria-pressed="${gearStage==='auto'}">My level</button>${stages.map(entry=>`<button data-gear-stage="${entry.id}" aria-pressed="${gearStage===entry.id}">${entry.label.replace(' · ',', ')}</button>`).join('')}</div>`:''}
     <div class="equipment-layout"><div class="equipment-frame" role="group" aria-label="Equipment slots">
+      <div class="set-switch" aria-label="Weapon set"><button data-weapon-set="1" aria-pressed="${weaponSet===1}" aria-label="Weapon set 1">I</button><button data-weapon-set="2" aria-pressed="${weaponSet===2}" aria-label="Weapon set 2">II</button></div>
       <div class="equipment-body">${slots.slice(0,10).map(slotMarkup).join('')}</div>
       <div class="equipment-belt">${slots.slice(10).map(slotMarkup).join('')}</div>
-    </div><div class="equipment-notes">
+    </div>
       <article class="panel equipped-detail" tabindex="-1" aria-live="polite" aria-label="Selected equipment">
         <p class="eyebrow">${escape(active.label)}</p>
-        ${showOwned?'':renderGearComparison(active)}
-        ${showOwned?`${renderOwned(active)}`:active.item?`<div class="equipped-title">${active.item.src?`<img src="${active.item.src}" alt="">`:''}<h3>${escape(active.item.title)}</h3></div>
-          ${gearSource(active.item)}
-          ${checkbox(active.item.key,'Gear checked')}
-          ${active.item.notes?`<pre>${escape(active.item.notes)}</pre>`:''}`
-          :'<h3>No recommendation</h3><p class="muted">The guide leaves this slot empty for this stage.</p>'}
-      </article>
-    </div></div></div>`;
+        ${showOwned?renderOwned(active):renderTarget(active)}
+      </article></div>
+    ${showOwned?upgradePanel():stage?.notes.length?`<section class="panel gear-plan"><h2>Gear tips for this stage</h2><dl>${stage.notes.map(([label,tip])=>`<div><dt>${escape(label)}</dt><dd>${escape(tip)}</dd></div>`).join('')}</dl></section>`:''}`;
 }
 
 /* ---------- Guide ---------- */
 const guideLink = () => extras?.guide || build.link;
+function askSuggestions() {
+  const [worst]=upgradeOrder(), task=upcomingTasks(1)[0], started=acts.some(([,tasks],i)=>actDone(i,tasks));
+  return [worst?`How do I get a better ${{main:'main-hand weapon',off:'off-hand weapon'}[worst.id]||slotLabel(worst.id).toLowerCase()}?`:'What should I spend my currency on?','I keep dying. What should I change?',started&&task?`How do I handle ${task.task}?`:'What should I do next at my level?'];
+}
 function renderGuide() {
-  const description=plain(build.description).trim();
-  const rotations=extras?.rotations;
-  const suggested=extras?.rotationFor?.(state.level);
-  view.innerHTML=`<section class="panel combat-guide">
-    <h2>How to play the build</h2>
+  const description=plain(build.description).trim(), rotations=extras?.rotations, suggested=extras?.rotationFor?.(state.level);
+  const asking=advice?.id==='ask'?advice:null;
+  view.innerHTML=`${adviser?`<section class="panel ask-panel"><h2>Ask about your character</h2>
+    <p class="muted">Claude knows your level, build and the gear you’ve added. Each question uses some of your Claude allowance.</p>
+    ${askForm('e.g. Is it worth crafting on my dagger?')}
+    <div class="chips suggestions">${askSuggestions().map(text=>`<button type="button" data-ask="${escape(text)}" ${advice?.busy?'disabled':''}>${escape(text)}</button>`).join('')}</div>
+    ${asking?`<article class="exchange"><h3>${escape(asking.question||'')}</h3>${adviceBox('ask')}</article>`:''}
+    ${[...state.asks].reverse().map(entry=>`<article class="exchange"><h3>${escape(entry.q)}</h3>${answerBlock({text:entry.a,sources:entry.sources})}</article>`).join('')}
+    ${state.asks.length?`<div class="advice-foot"><small>Claude’s answers can be wrong, most often about recent changes to the game.</small><button type="button" class="quiet" data-action="clear-asks">Clear questions</button></div>`:''}</section>`:''}
+  <section class="panel combat-guide"><h2>How to play the build</h2>
     ${extras?.intro?`<p>${extras.intro}</p>`:''}
-    ${rotations?`<p class="muted">The suggested rotation opens for your level. Choose an earlier setup if you haven’t equipped the skills yet.</p>
-    ${Object.entries(rotations).map(([key,rotation])=>`<details ${key===suggested?'open':''}><summary>${escape(rotation.title)}</summary>
-      <div class="grid combat-steps">${[['Clearing packs',rotation.clear],['Bosses and tough rares',rotation.boss]].map(([title,steps])=>`
+    ${rotations?Object.entries(rotations).map(([key,rotation])=>`<details ${key===suggested?'open':''}><summary>${escape(rotation.title.replace(' · ',': '))}</summary>
+      <div class="combat-steps">${[['Clearing packs',rotation.clear],['Bosses and tough rares',rotation.boss]].map(([title,steps])=>`
         <section><h3>${title}</h3><ol>${steps.map(([skill,when])=>`<li><strong>${escape(skill)}</strong><p>${escape(when)}</p></li>`).join('')}</ol></section>`).join('')}</div>
-    </details>`).join('')}`:''}
-    ${extras?.combatHelp?`<h3 class="combat-help-title">If the rotation breaks</h3>
-    ${extras.combatHelp.map(([title,answer])=>`<details><summary>${escape(title)}</summary><p>${escape(answer)}</p></details>`).join('')}`:''}
-    ${description?`<h3 class="combat-help-title">From the guide author</h3><pre>${escape(description)}</pre>`:''}
-    ${!rotations&&!description?'<p class="muted">This build file has no play notes. Open the full guide for the rotation.</p>':''}
-    <p>${guideLink()?`<a href="${escape(guideLink())}">Full guide</a>`:''}${(extras?.links||[]).map(([label,url])=>` · <a href="${url}">${escape(label)}</a>`).join('')}</p>
+    </details>`).join(''):''}
+    ${extras?.combatHelp?`<h3>If the rotation breaks</h3>${extras.combatHelp.map(([title,answer])=>`<details><summary>${escape(title)}</summary><p>${escape(answer)}</p></details>`).join('')}`:''}
+    ${rotations?'':`<p class="muted">The build file lists the skills but not how to use them.${adviser?' Claude can work out a play guide from your gems.':' Open the full guide for that.'}</p>${adviceBox('play',state.playGuide,'write-play','Write a play guide for level '+state.level)}`}
+    ${description?`<details><summary>Notes from the build file</summary><pre>${escape(description)}</pre></details>`:''}
+    <p class="links">${guideLink()?`<a href="${escape(guideLink())}">Read the full guide</a>`:''}${(extras?.links||[]).map(([label,url])=>`<a href="${url}">${escape(label)}</a>`).join('')}</p>
   </section>`;
 }
 
@@ -569,26 +664,31 @@ function upcomingTasks(limit) {
   }
   return list;
 }
+// Points the guide would have by this level, when far fewer are ticked.
+function catchUpSteps() {
+  const main=route.filter(p=>!isAsc(p.key)&&p.until>=state.level).slice(0,state.level-1);
+  const left=main.filter(p=>!complete(p));
+  return left.length>=6?left:[];
+}
 function renderNow() {
-  const nextSteps=route.filter(p=>!complete(p)).slice(0,4);
-  const tasks=upcomingTasks(3);
-  const tip=gearTip();
-  const doneCount=route.filter(complete).length;
-  const refund=route.filter(p=>complete(p)&&p.until<state.level);
-  view.innerHTML=`<div class="now-grid">
-    <section class="panel now-passives"><div class="heading"><div><p class="eyebrow">Passive points · ${doneCount}/${route.length}</p>
-      <h3>${nextSteps[0]?escape(allocationName(nextSteps[0])):'Tree complete'}</h3></div>
-      ${nextSteps[0]?`<button class="primary" data-action="now-mark">Mark allocated</button>`:''}</div>
-      ${nextSteps[0]?`<p class="muted">${isAsc(nextSteps[0].key)?'Ascendancy point':'Passive point'} · step ${nextSteps[0].step}</p>`:''}
-      ${nextSteps.length>1?`<p class="small-label">Then</p><ol class="then-list" start="${nextSteps[1].step}">${nextSteps.slice(1).map(p=>`<li>${escape(allocationName(p))}${isAsc(p.key)?' <small>(Ascendancy)</small>':''}</li>`).join('')}</ol>`:''}
-      ${refund.length?`<p class="refund"><strong>Refund:</strong> ${refund.map(p=>escape(allocationName(p))).join(', ')} <small>(the guide drops these by now)</small></p>`:''}
-      <button type="button" data-goto="Tree">Show on tree</button></section>
+  const nextSteps=route.filter(p=>!complete(p)).slice(0,4), [first,...then]=nextSteps;
+  const tasks=upcomingTasks(3), tip=gearTip(), behind=catchUpSteps();
+  const doneCount=route.filter(complete).length, refund=route.filter(p=>complete(p)&&p.until<state.level);
+  const tipArt=state.ownedGear[tip.slot==='main'?'main-1':tip.slot==='off'?'off-1':tip.slot], tipTarget=wearableTarget(tip.slot);
+  const tipSrc=tipArt?ownedArt(tipArt):tipTarget?.src;
+  view.innerHTML=`${askForm('Ask about your build or gear')}<div class="now-grid">
+    <section class="panel now-passives"><div class="heading"><h2>Next passive point</h2><button type="button" class="quiet" data-goto="Tree">Open tree</button></div>
+      ${first?`<div class="next-point"><h3>${escape(allocationName(first))}${isAsc(first.key)?' <small>Ascendancy</small>':''}</h3>${statLines(first.key)}<button class="primary wide" data-action="now-mark">Mark as taken</button></div>`:'<p>You’ve taken every point in the guide.</p>'}
+      ${then.length?`<ol class="then-list" start="${then[0].step}">${then.map(p=>`<li><strong>${escape(allocationName(p))}</strong>${isAsc(p.key)?' <small>Ascendancy</small>':''}<small class="what">${escape(nodeStats(p.key))}</small></li>`).join('')}</ol>`:''}
+      ${refund.length?`<p class="refund"><strong>Refund</strong> ${refund.map(p=>escape(allocationName(p))).join(', ')}. The guide drops these by now.</p>`:''}
+      ${behind.length?`<div class="catch-up"><p>Already level ${state.level}? Tick off the ${behind.length} points the guide takes before now.</p><button type="button" data-action="catch-up">Tick them off</button></div>`:''}
+      <div class="point-bar"><progress aria-label="Points taken" value="${doneCount}" max="${route.length||1}"></progress><small>${doneCount} of ${route.length}</small></div></section>
+    <section class="panel now-gear"><h2>Gear</h2><div class="equipped-title">${tipSrc?`<img src="${tipSrc}" alt="">`:''}<div><h3>${escape(tip.title)}</h3><p class="muted">${escape(tip.text)}</p></div></div>
+      <button type="button" class="wide" data-compare-slot="${tip.slot}">${tip.action}</button>
+      ${wornItems().length?resistPanel().replace('h2>','h3>').replace('/h2>','/h3>'):''}</section>
     ${gemChangesPanel(true)}
-    <section class="panel"><p class="eyebrow">Campaign</p>
-      ${tasks.length?tasks.map(t=>checkbox(actKey(t.act,t.i),t.task,`Act ${t.act+1} · ${t.location}`)).join(''):'<p>Campaign checklist complete.</p>'}
-      <button type="button" data-goto="Campaign">All acts</button></section>
-    <section class="panel"><p class="eyebrow">Gear check</p><h3>${escape(tip.title)}</h3><p class="muted">${escape(tip.text)}</p>
-      <button type="button" data-compare-slot="${tip.slot}">${tip.action}</button></section>
+    <section class="panel"><div class="heading"><h2>Campaign</h2><button type="button" class="quiet" data-goto="Campaign">All acts</button></div>
+      ${tasks.length?tasks.map(t=>checkbox(actKey(t.act,t.i),t.task,`Act ${t.act+1}. ${t.location}`)).join(''):'<p>Campaign checklist complete.</p>'}</section>
   </div>`;
 }
 
@@ -599,11 +699,10 @@ function renderBuild() {
   const taskTotal=acts.reduce((sum,[,tasks])=>sum+tasks.length,0);
   const metrics=[['Campaign',taskCount,taskTotal],['Passive tree',passive.filter(complete).length,passive.length],['Ascendancy',ascendancy.filter(complete).length,ascendancy.length]];
   const imported=build.link!==bundledLink;
-  view.innerHTML=`<section class="panel build-current"><p class="eyebrow">Current build</p>
-      <h2>${escape(extras?.title||build.name)}</h2>
-      <p class="muted">${escape(ascName())} · ${escape(build.className)}${build.author?' · by '+escape(build.author):''}${imported?'':' · included with the app'}</p>
+  view.innerHTML=`<section class="panel build-current"><h2>${escape(extras?.title||build.name)}</h2>
+      <p class="muted">${escape(build.className)}${ascName()!==build.className?`, ${escape(ascName())}`:''}${build.author?', by '+escape(build.author):''}${imported?'':', included with the app'}</p>
       <div class="controls">${guideLink()?`<a class="button-link" href="${escape(guideLink())}">Open the guide</a>`:''}${build.link&&build.link!==guideLink()?`<a class="button-link" href="${escape(build.link)}">Maxroll planner</a>`:''}</div>
-      <div class="grid">${metrics.map(([title,count,total])=>`<div><h3>${title}</h3><p>${count}/${total}</p><progress aria-label="${title}" value="${count}" max="${total||1}"></progress></div>`).join('')}</div>
+      <div class="metrics">${metrics.map(([title,count,total])=>`<div><p><strong>${title}</strong> <span class="muted">${count} of ${total}</span></p><progress aria-label="${title}" value="${count}" max="${total||1}"></progress></div>`).join('')}</div>
     </section>
     <section class="panel import-panel"><h2>Switch to a new build</h2>
       <ol class="import-steps">
@@ -619,7 +718,7 @@ function renderBuild() {
       ${imported?'<button type="button" data-action="restore-bundled">Go back to ZiggyD’s Dagger Shadow</button>':''}
     </section>
     <section class="panel"><h2>On this device</h2>
-      <p class="muted">Progress is stored in this browser. On iPhone and iPad, open the site in Safari and choose Share → Add to Home Screen.</p>
+      <p class="muted">Progress is stored in this browser. On iPhone and iPad, open the site in Safari, tap Share, then Add to Home Screen.</p>
       <button data-action="reset">Reset progress for this build</button></section>`;
 }
 async function importBuild(files, label='') {
@@ -641,7 +740,8 @@ async function importBuild(files, label='') {
 /* ---------- Shell ---------- */
 function render() {
   treeView?.destroy();treeView=null;
-  for (const button of $('#nav').querySelectorAll('button')) {
+  document.body.dataset.tab=state.tab;
+  for (const button of document.querySelectorAll('[data-tab]:not(body)')) {
     if (button.dataset.tab===state.tab) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
@@ -672,6 +772,29 @@ view.addEventListener('click',e=>{
   if (action==='now-mark') {
     const next=nextGlobal();
     if (next) allocate(markKey(next.step),true);
+    return;
+  }
+  if (b.dataset.ask) {askQuestion(b.dataset.ask);return;}
+  if (action==='stop-advice') {advice?.controller.abort();return;}
+  if (action==='clear-asks') {state.asks=[];if (advice?.id==='ask'&&!advice.busy) advice=null;save();render();return;}
+  if (action==='write-play') {consult('play',playPrompt(sheet()),answer=>{state.playGuide=answer;},true);return;}
+  if (action==='explain-item') {
+    const slot=ownedSlot(selectedGear), item=state.ownedGear[slot], verdict=verdictFor(selectedGear,weaponSet);
+    if (item) consult('item-'+slot,itemPrompt(sheet(),slotLabel(selectedGear).toLowerCase(),itemWords(item),verdict?`${verdict.title}. ${verdict.reason}`:'none'),answer=>{item.advice=answer;});
+    return;
+  }
+  if (action==='explain-find') {
+    const find=candidate, current=state.ownedGear[ownedSlot(selectedGear)];
+    if (!find?.item||!current) return;
+    const {text,changes}=compareItems({...checkContext(selectedGear,weaponSet),current,found:find.item});
+    consult('find',findPrompt(sheet(),slotLabel(selectedGear).toLowerCase(),itemWords(current),itemWords(find.item),`${text} ${changes.map(c=>`${c.up?'+':'-'}${c.by} ${c.label}`).join(', ')}`),answer=>{find.advice=answer;});
+    return;
+  }
+  if (action==='catch-up') {
+    const left=catchUpSteps();
+    ask(`Tick off ${left.length} passive points, up to “${allocationName(left.at(-1))}”? Do this if you’ve been following the guide in order. You can untick any of them on the Tree tab.`,'Tick them off').then(yes=>{
+      if (yes) {for (const p of left) state.done[markKey(p.step)]=true;save();render();}
+    });
     return;
   }
   if (action==='import-paste') {importBuild([{name:'',text:view.querySelector('#build-paste').value}]);return;}
@@ -738,7 +861,7 @@ view.addEventListener('click',e=>{
   if (node) {selected=node;syncTree();treeView.focus(node);$('#tree-details').scrollIntoView({block:'nearest'});return;}
   if (action==='reset') {
     ask('Reset every saved checkbox for this build and return to character level 1?','Reset').then(yes=>{
-      if (yes) {state.done={};state.act=0;state.ownedGear={};setLevel(1);render();}
+      if (yes) {state.done={};state.act=0;state.ownedGear={};state.asks=[];state.playGuide=null;setLevel(1);render();}
     });
     return;
   }
@@ -757,7 +880,10 @@ function storeItem(item) {
   detail.focus({preventScroll:true});detail.scrollIntoView({block:'nearest'});
   if (storageOK) $('#status').textContent='Item saved on this device.';
 }
+view.addEventListener('input',e=>{if (e.target.id==='ask-input') askDraft=e.target.value;});
+view.addEventListener('keydown',e=>{if (e.target.id==='ask-input'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing) {e.preventDefault();e.target.form.requestSubmit();}});
 view.addEventListener('submit',e=>{
+  if (e.target.id==='ask-form') {e.preventDefault();const text=e.target.q.value;document.activeElement?.blur();askQuestion(text);return;}
   if (e.target.id!=='owned-gear-form') return;
   e.preventDefault();
   const form=new FormData(e.target);
@@ -833,10 +959,9 @@ function migrateGear() {
 }
 function dressShell() {
   const title=extras?.title||build.name;
-  document.title=title+' · PoE II Companion';
+  document.title=title+' | PoE II Companion';
   $('.masthead h1').textContent=title;
-  $('.masthead .eyebrow').textContent='Path of Exile II'+((extras?.author||build.author)?` · ${extras?.author||build.author}’s build`:'');
-  $('.masthead h1 + p').textContent=`${ascName()} levelling companion`;
+  $('.masthead .who p').textContent=ascName()+((extras?.author||build.author)?`, ${extras?.author||build.author}’s build`:'');
   document.documentElement.style.setProperty('--class-art',`url(assets/class-${build.className.toLowerCase()}.webp)`);
   const source=$('#guide-link');
   source.hidden=!guideLink();
@@ -851,7 +976,7 @@ function useBuild(next, switching=false) {
   route=tree ? passiveRoute(build,tree).route : [];
   data=tree ? {...treeForBuild(build,tree),order:route.map(({step,key})=>({step,key}))} : null;
   steps=new Map(route.map(p=>[p.key,p]));
-  asc=false;selected=undefined;weaponSet=1;selectedGear='main';gearView='targets';candidate=null;pasteNote='';
+  asc=false;selected=undefined;weaponSet=1;selectedGear='main';gearView='owned';advice?.controller?.abort();candidate=null;pasteNote='';
   dressShell();
   migrateGear();
   setLevel(state.level);
@@ -860,16 +985,17 @@ function useBuild(next, switching=false) {
 }
 async function boot() {
   const stored=readStorage(activeBuildKey);
-  const [file,treeFile,iconFileList,baseFile]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json'),getJSON('./assets/icons.json'),getJSON('./assets/bases.json')]);
+  const [file,treeFile,iconFileList,baseFile,gemFile]=await Promise.allSettled([stored?Promise.resolve(stored):getJSON('./build.json'),getJSON('./assets/tree.json'),getJSON('./assets/icons.json'),getJSON('./assets/bases.json'),getJSON('./assets/gems.json')]);
   if (file.status!=='fulfilled') throw file.reason;
   bases=baseFile.status==='fulfilled' ? baseFile.value : null;
+  gemInfo=gemFile.status==='fulfilled' ? gemFile.value : null;
   icons=iconFileList.status==='fulfilled' ? iconFileList.value : null;
   tree=treeFile.status==='fulfilled' ? treeFile.value : null;
   for (let i=1;i<=100;i++) level.add(new Option(i,i));
-  $('#nav').innerHTML=tabs.map(tab=>`<button data-tab="${tab}">${tab}</button>`).join('');
-  $('#nav').onclick=e=>{
+  $('#nav').innerHTML=Object.entries(tabIcons).map(([tab,path])=>`<button data-tab="${tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${tab}</button>`).join('');
+  $('#nav').onclick=$('.masthead').onclick=e=>{
     const tab=e.target.closest('button')?.dataset.tab;
-    if (tab && tab!==state.tab) {state.tab=tab;importNote='';save();render();}
+    if (tab && tab!==state.tab) {state.tab=tab;importNote='';save();render();window.scrollTo({top:0});}
   };
   level.onchange=e=>setLevel(Number(e.target.value));
   $('#level-down').onclick=()=>setLevel(state.level-1);

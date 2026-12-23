@@ -37,3 +37,9 @@ On iPhone and iPad, open the HTTPS site in Safari and use **Share → Add to Hom
 Path of Exile, its artwork and the passive tree assets belong to Grinding Gear Games. This is an unofficial companion.
 
 Gem and equipment artwork for the included build comes from the game icon images indexed by [PoE2DB](https://poe2db.tw/). For imported builds, `assets/icons/` (96 small packs) and `assets/icons.json` hold icons for every equippable base, unique and gem, built by `tools/build-icons.py` from the [poe2-icons](https://github.com/FURYER/poe2-icons) mirror: clone it and run `python3 tools/build-icons.py path/to/poe2-icons 2`, raising the last number each time so browsers fetch the new packs (needs Pillow). When an item has no icon, its slot shows a faded generic picture with the item name. Gems without artwork show a lettered placeholder.
+
+## Asking Claude
+
+Opened as a Claude artifact, the app can also ask Claude to explain an item, compare two items, write a play guide for the current level and answer questions. `advisor.js` holds the prompts and turns answers into safe HTML; the character's level, build, gems and saved gear are sent along with each request. Answers are saved with the build's progress and labelled as opinion, separate from the calculated verdicts. These controls are hidden on a self-hosted copy.
+
+Gem names and descriptions in `assets/gems.json` are built by `tools/build-gems.py` from Path of Building's data. The fonts in `assets/fonts` are Grenze and Alegreya Sans, both under the SIL Open Font License.

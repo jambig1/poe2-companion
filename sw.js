@@ -1,9 +1,9 @@
-const cacheName = 'poe2-companion-19';
+const cacheName = 'poe2-companion-20';
 // Core files are cached on install. Class artwork and other assets are
 // cached the first time they are used, so only the active class is stored.
-const files = ['./','./index.html','./style.css?v=19','./app.js?v=19','./tree.js?v=19','./build-file.js?v=19','./item-check.js?v=19','./extras.js?v=19','./campaign.js?v=19',
+const files = ['./','./index.html','./style.css?v=20','./app.js?v=20','./tree.js?v=20','./build-file.js?v=20','./item-check.js?v=20','./extras.js?v=20','./campaign.js?v=20','./advisor.js?v=20',
   './build-art.js','./gear-images.js','./build.json','./manifest.webmanifest', ...[
-  'tree.json','icons.json','bases.json','build-art.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
+  'tree.json','icons.json','bases.json','gems.json','fonts/grenze-latin-500-normal.woff2','fonts/grenze-latin-700-normal.woff2','fonts/alegreya-sans-latin-400-normal.woff2','fonts/alegreya-sans-latin-500-normal.woff2','fonts/alegreya-sans-latin-700-normal.woff2','build-art.webp','skills.webp','skills-disabled.webp','frame.webp','background.webp','group-background.webp','icon-180.png','icon-192.png','icon-512.png'
 ].map(file => './assets/' + file)];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));

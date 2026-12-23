@@ -3,26 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#151415">
+<meta name="theme-color" content="#0c1d23">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="preload" href="assets/fonts/grenze-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=20">
 <title>PoE II Companion</title>
-<meta name="claude:search" content="A Path of Exile 2 levelling companion that follows one build at a time, like a simpler personal Maxroll. It shows the next passive points on an interactive skill tree, gem changes by level, gear targets, a campaign checklist and play notes. An item checker reads worn gear from photos or typed stats and says what to keep or replace. Import any build from a Maxroll Build Planner export file. Dark gothic game styling with class artwork.">
-<script type="module" src="app.js?v=19"></script>
+<meta name="claude:search" content="A Path of Exile 2 levelling companion that follows one build at a time, like a simpler personal Maxroll. It shows the next passive points on an interactive skill tree, gem changes by level, gear targets, a campaign checklist and play notes. An item checker reads worn gear from photos or typed stats and says what to keep or replace, and Claude explains items and answers questions about the character. Import any build from a Maxroll Build Planner export file. Moonlit teal gothic styling led by the class artwork.">
+<script type="module" src="app.js?v=20"></script>
 </head>
 <body>
 <main>
 <header class="masthead">
-  <div><p class="eyebrow">Path of Exile II</p><h1>Companion</h1><p>Levelling companion</p></div>
-  <div class="level-control"><label for="level">Character level</label><div class="controls"><button id="level-down" aria-label="Decrease character level">−</button><select id="level"></select><button id="level-up" aria-label="Increase character level">+</button></div></div>
+  <button type="button" class="who" data-tab="Build" aria-label="Your build and settings"><h1>Companion</h1><p>Levelling companion</p></button>
+  <div class="level-control"><label for="level">Level</label><div class="controls"><button id="level-down" aria-label="Decrease character level">−</button><select id="level"></select><button id="level-up" aria-label="Increase character level">+</button></div></div>
 </header>
 <nav id="nav" aria-label="Companion sections"></nav>
 <div id="status" role="status"></div>
 <section id="view" aria-label="Current section"><p>Loading the companion…</p></section>
-<footer><a id="guide-link" href="#">Full guide</a><a href="https://github.com/grindinggear/poe2-skilltree-export/tree/73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18">Official tree export</a><span>Unofficial companion · Game artwork © Grinding Gear Games</span></footer>
+<footer><a id="guide-link" href="#">Full guide</a><a href="https://github.com/grindinggear/poe2-skilltree-export/tree/73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18">Tree data</a><span>Unofficial companion. Game artwork © Grinding Gear Games</span></footer>
 </main>
 <dialog id="ask"><form method="dialog"><p></p><div class="controls"><button value="cancel">Cancel</button><button value="ok" class="primary">Continue</button></div></form></dialog>
 </body>
