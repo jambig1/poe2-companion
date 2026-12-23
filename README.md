@@ -42,4 +42,4 @@ Gem and equipment artwork for the included build comes from the game icon images
 
 Opened as a Claude artifact, the app can also ask Claude to explain an item, compare two items, write a play guide for the current level and answer questions. `advisor.js` holds the prompts and turns answers into safe HTML; the character's level, build, gems and saved gear are sent along with each request. Answers are saved with the build's progress and labelled as opinion, separate from the calculated verdicts. These controls are hidden on a self-hosted copy.
 
-Gem names and descriptions in `assets/gems.json` are built by `tools/build-gems.py` from Path of Building's data. The fonts in `assets/fonts` are Grenze and Alegreya Sans, both under the SIL Open Font License.
+Gem names and descriptions in `assets/gems.json` are built by `tools/build-gems.py` from Path of Building's data. The font is Geist, under the SIL Open Font License.

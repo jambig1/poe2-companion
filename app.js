@@ -1,11 +1,11 @@
-import {acts} from './campaign.js?v=20';
-import {guideExtras} from './extras.js?v=20';
-import {createTree} from './tree.js?v=20';
-import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=20';
+import {acts} from './campaign.js?v=21';
+import {guideExtras} from './extras.js?v=21';
+import {createTree} from './tree.js?v=21';
+import {parseBuildFile,mergeBuildFiles,readZip,passiveRoute,treeForBuild,ascendancyName} from './build-file.js?v=21';
 import {artRows,buildArt} from './build-art.js';
 import {gearImages} from './gear-images.js';
-import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=20';
-import {characterSheet,itemPrompt,findPrompt,playPrompt,chatMessages,answerHTML,safeSources,adviceError} from './advisor.js?v=20';
+import {judge,compareItems,parseItemText,itemsFromReading,photoPrompt,parseMods,fieldsFor,fieldLabel,isRange,slotKind,guideHit} from './item-check.js?v=21';
+import {characterSheet,itemPrompt,findPrompt,playPrompt,chatMessages,answerHTML,safeSources,adviceError} from './advisor.js?v=21';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,6 +23,7 @@ const tabIcons = {
 const view = $('#view');
 const level = $('#level');
 const activeBuildKey = 'active-build';
+const accents = {Violet:'#a695ff',Blue:'#6ab4ff',Pink:'#ff8cb8',Orange:'#ffa163',Silver:'#dedee6'};
 const bundledLink = 'https://maxroll.gg/poe2/planner/5b9x6007';
 
 let storageOK = true;
@@ -43,6 +44,9 @@ function ask(message, ok='Continue') {
   dialog.showModal();
   return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='ok'),{once:true}));
 }
+const accentName = () => {const saved=readStorage('accent');return Object.hasOwn(accents,saved)?saved:'Violet';};
+function applyAccent(name=accentName()) {document.documentElement.style.setProperty('--accent',accents[name]);}
+applyAccent();
 let storageKey, state;
 let build, extras, tree, data, route, steps, treeView, selected, asc = false, sequenceOpen = false, importNote = '';
 function loadState() {
@@ -704,6 +708,7 @@ function renderBuild() {
       <div class="controls">${guideLink()?`<a class="button-link" href="${escape(guideLink())}">Open the guide</a>`:''}${build.link&&build.link!==guideLink()?`<a class="button-link" href="${escape(build.link)}">Maxroll planner</a>`:''}</div>
       <div class="metrics">${metrics.map(([title,count,total])=>`<div><p><strong>${title}</strong> <span class="muted">${count} of ${total}</span></p><progress aria-label="${title}" value="${count}" max="${total||1}"></progress></div>`).join('')}</div>
     </section>
+    <section class="panel"><h2>Colour</h2><div class="swatches">${Object.entries(accents).map(([name,colour])=>`<button type="button" data-accent="${name}" aria-pressed="${name===accentName()}"><i style="--swatch:${colour}"></i>${name}</button>`).join('')}</div></section>
     <section class="panel import-panel"><h2>Switch to a new build</h2>
       <ol class="import-steps">
         <li>Download the guide’s Build Planner file. On Maxroll, choose <strong>Export Build Planner (GGG)</strong>. Mobalytics gives a <code>.zip</code> with one file per act: choose the zip as it is. <small>poe.ninja character pages export the same file.</small></li>
@@ -772,6 +777,11 @@ view.addEventListener('click',e=>{
   if (action==='now-mark') {
     const next=nextGlobal();
     if (next) allocate(markKey(next.step),true);
+    return;
+  }
+  if (b.dataset.accent) {
+    writeStorage('accent',b.dataset.accent);applyAccent(b.dataset.accent);
+    for (const other of view.querySelectorAll('[data-accent]')) other.setAttribute('aria-pressed',String(other===b));
     return;
   }
   if (b.dataset.ask) {askQuestion(b.dataset.ask);return;}

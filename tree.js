@@ -10,6 +10,7 @@ const image = name => {
 };
 
 export function createTree(canvas, data, onSelect) {
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a695ff';
   const ctx = canvas.getContext('2d');
   const pointers = new Map();
   const recommended = new Map(data.order.map(({key,step}) => [key,step]));
@@ -67,7 +68,7 @@ export function createTree(canvas, data, onSelect) {
       sprite(art,iconType+prefix+':'+n.icon,n.x,n.y) ||
         sprite(art,'normal'+prefix+':'+n.icon,n.x,n.y,64);
     } else if (n.name) {
-      ctx.fillStyle = done ? '#91cba9' : active ? '#d5ac60' : '#746756';
+      ctx.fillStyle = done ? '#6fdba0' : active ? accent : '#5a5a66';
       ctx.beginPath();ctx.arc(n.x,n.y,(active ? 2.6 : 1.3)/zoom,0,Math.PI*2);ctx.fill();
     }
     const frame = {
@@ -77,11 +78,11 @@ export function createTree(canvas, data, onSelect) {
     }[n.kind];
     if (frame && n.name && zoom >= .055) sprite('frame','frame:'+frame,n.x,n.y);
     const radius = Math.max(5/zoom,n.kind === 'normal' ? 43 : 65);
-    if (active) ring(n,radius,done ? '#85d8aa' : '#dfb574',1.5);
+    if (active) ring(n,radius,done ? '#6fdba0' : accent,1.5);
     if (id === selected) ring(n,radius+4/zoom,'#ccdbeb',1.5);
     if (id === next) {
-      ring(n,radius+9/zoom,'#fff4af',3);
-      ring(n,radius+17/zoom,'#bd8857',1.4);
+      ring(n,radius+9/zoom,'#ffffff',3);
+      ring(n,radius+17/zoom,accent,1.4);
     }
   };
   function paint() {
@@ -98,9 +99,9 @@ export function createTree(canvas, data, onSelect) {
     if (start && data.art) sprite(data.art.sheet,scene ? data.art.asc : data.art.main,start.x,start.y);
     ctx.globalAlpha = 1;
     const {network,route} = paths[Number(scene)];
-    ctx.strokeStyle = '#695e50';ctx.lineWidth = Math.max(3,.75/zoom);ctx.stroke(network);
+    ctx.strokeStyle = '#45454f';ctx.lineWidth = Math.max(3,.75/zoom);ctx.stroke(network);
     for (const [edge,path] of route) {
-      ctx.strokeStyle = edge.every(key => allocated.has(key)) ? '#72b58f' : '#be9253';
+      ctx.strokeStyle = edge.every(key => allocated.has(key)) ? '#6fdba0' : accent;
       ctx.lineWidth = Math.max(5,1.5/zoom);ctx.stroke(path);
     }
     const visible = entries.filter(([,n]) => Boolean(n.asc) === scene &&
